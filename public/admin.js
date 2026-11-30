@@ -28,6 +28,50 @@
     }, 2000);
   }
 
+  /* ============ 自定义下拉框（替代原生 select，暖色统一）============ */
+  function initCustomSelect(id) {
+    var trigger = document.getElementById(id + '_trigger');
+    var panel = document.getElementById(id + '_panel');
+    var label = document.getElementById(id + '_label');
+    var hidden = document.getElementById(id);
+    if (!trigger || !panel || !hidden) return;
+    function close() {
+      panel.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.classList.remove('open');
+    }
+    function open() {
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      trigger.classList.add('open');
+    }
+    trigger.onclick = function (e) {
+      e.stopPropagation();
+      if (panel.hidden) { open(); } else { close(); }
+    };
+    panel.querySelectorAll('.bb-select-option').forEach(function (opt) {
+      opt.onclick = function () {
+        var val = opt.getAttribute('data-value');
+        var lbl = opt.getAttribute('data-label');
+        hidden.value = val;
+        label.textContent = lbl;
+        panel.querySelectorAll('.bb-select-option').forEach(function (o) { o.classList.remove('selected'); });
+        opt.classList.add('selected');
+        close();
+      };
+    });
+    /* 点外部关闭 */
+    document.addEventListener('click', function (e) {
+      if (panel.hidden) return;
+      var wrap = document.getElementById(id + 'Wrap') || trigger.parentElement;
+      if (!wrap.contains(e.target)) close();
+    });
+    /* Esc 关闭 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) close();
+    });
+  }
+
   /* ============ 登录页 ============ */
   function renderLogin(msg, msgType) {
     root.innerHTML =
@@ -152,15 +196,26 @@
       row('求职意向 / 职位标题', 'ver_title', v.title) +
       rowTA('个人简介', 'ver_summary', v.summary) +
       '<div class="form-row"><label>核心优势（4 条，每条一行标题|描述）</label>' +
-      '<textarea id="ver_advantages" rows="6" style="min-height:160px">' +
+      '<textarea id="ver_advantages" class="textarea-tall" rows="6">' +
       esc((v.advantages || []).map(function (a) { return a.title + '|' + a.text; }).join('\n')) +
       '</textarea></div>' +
       '<div class="form-row"><label>主打项目（featuredProject）</label>' +
-      '<select id="ver_featuredProject">' +
+      '<div class="bb-select" id="featuredProjectWrap">' +
+      '<button type="button" class="bb-select-trigger" id="ver_featuredProject_trigger" aria-haspopup="listbox" aria-expanded="false">' +
+      '<span class="bb-select-value" id="ver_featuredProject_label">' + esc((function(){ var fp = DATA.base.projects || []; for (var i=0;i<fp.length;i++){ if(fp[i].id === v.featuredProject) return fp[i].title; } return fp[0]?fp[0].title:'未选择'; })()) + '</span>' +
+      '<svg class="bb-select-arrow" width="12" height="12" viewBox="0 0 12 12"><path d="M2 4 L6 8 L10 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '<div class="bb-select-panel" id="ver_featuredProject_panel" role="listbox" hidden>' +
+      (DATA.base.projects || []).map(function (p) {
+        return '<div class="bb-select-option' + (p.id === v.featuredProject ? ' selected' : '') + '" role="option" data-value="' + esc(p.id) + '" data-label="' + esc(p.title) + '">' + esc(p.title) + '</div>';
+      }).join('') +
+      '</div>' +
+      '<select id="ver_featuredProject" hidden>' +
       (DATA.base.projects || []).map(function (p) {
         return '<option value="' + esc(p.id) + '"' + (p.id === v.featuredProject ? ' selected' : '') + '>' + esc(p.title) + '</option>';
       }).join('') +
-      '</select></div>' +
+      '</select>' +
+      '</div></div>' +
       '</div>' +
 
       /* —— 分享与导出 —— */
@@ -402,6 +457,8 @@
     document.querySelectorAll('[data-export]').forEach(function (b) {
       b.onclick = function () { exportHTML(b.getAttribute('data-export')); };
     });
+    // 自定义下拉框（featuredProject）
+    initCustomSelect('ver_featuredProject');
     // 保存
     document.getElementById('saveBtn').onclick = saveAll;
     // 退出

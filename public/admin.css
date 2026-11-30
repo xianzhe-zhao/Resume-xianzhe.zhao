@@ -242,6 +242,7 @@ button { font: inherit; cursor: pointer; }
   outline-offset: 1px;
 }
 .form-row textarea { resize: vertical; line-height: 1.6; }
+.textarea-tall { min-height: 160px; }
 .form-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -337,7 +338,42 @@ button { font: inherit; cursor: pointer; }
 .skill-group-edit, .exp-project-edit, .edu-edit, .iv-category, .iv-item-edit {
   border:1px solid var(--line); border-radius:var(--radius-sm); padding:14px; background:var(--bg-soft);
 }
-.skill-group-edit .skill-items, .exp-project-edit textarea, .iv-item-edit textarea { width:100%; font:inherit; font-size:13.5px; resize:vertical; }
+/* 编辑区内所有 input/textarea 统一暖色样式（对齐 .form-row input/textarea）*/
+.skill-group-edit input,
+.skill-group-edit textarea,
+.exp-project-edit input,
+.exp-project-edit textarea,
+.edu-edit input,
+.edu-edit textarea,
+.iv-category input,
+.iv-item-edit input,
+.iv-item-edit textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease);
+  resize: vertical;
+  line-height: 1.6;
+}
+.skill-group-edit input:focus,
+.skill-group-edit textarea:focus,
+.exp-project-edit input:focus,
+.exp-project-edit textarea:focus,
+.edu-edit input:focus,
+.edu-edit textarea:focus,
+.iv-category input:focus,
+.iv-item-edit input:focus,
+.iv-item-edit textarea:focus {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 1px;
+}
 .exp-project-edit .form-grid { margin-bottom:8px; }
 .del-skill-group, .del-exp-project, .del-edu, .del-iv-item, .del-iv-cat {
   margin-top:8px; color:var(--err); border-color:var(--accent-soft);
@@ -353,8 +389,167 @@ button { font: inherit; cursor: pointer; }
 .iv-items { display:flex; flex-direction:column; gap:12px; margin:10px 0; }
 .iv-item-edit { border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; background:var(--surface); }
 .add-iv-item, #addIvCat, #addSkillGroup, #addExpProject, #addEdu { margin-top:8px; }
-select#ver_featuredProject { padding:9px 14px; border:1.5px solid var(--line); border-radius:var(--radius-sm); font:inherit; font-size:14.5px; background:var(--surface); color:var(--ink); }
-select#ver_featuredProject:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); outline-offset: 1px; }
+
+/* ---------- 下拉框 select（暖色适配 + 自定义箭头）---------- */
+select {
+  padding: 9px 36px 9px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 14.5px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4 L6 8 L10 4' stroke='%236b5d49' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+/* Edge/IE 隐藏原生下拉箭头 */
+select::-ms-expand { display: none; }
+select:focus { border-color: var(--accent); outline: 3px solid var(--accent-soft); outline-offset: 1px; }
+select:hover { border-color: var(--muted); }
+
+/* ---------- 自定义下拉组件 .bb-select（暖色统一，替代原生 select）---------- */
+.bb-select {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+.bb-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.bb-select-trigger:hover { border-color: var(--muted); }
+.bb-select-trigger:focus,
+.bb-select-trigger.open {
+  border-color: var(--accent);
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+.bb-select-value {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bb-select-arrow {
+  flex: none;
+  margin-left: 8px;
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.bb-select-trigger.open .bb-select-arrow {
+  transform: rotate(180deg);
+}
+.bb-select-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  animation: bb-select-in var(--dur) var(--ease);
+}
+@keyframes bb-select-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bb-select-option {
+  padding: 8px 14px;
+  font-size: 14.5px;
+  color: var(--ink);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.bb-select-option:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.bb-select-option.selected {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* ---------- 文件上传按钮（暖色按钮化）---------- */
+.avatar-side input[type=file] {
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.avatar-side input[type=file]:hover { border-color: var(--muted); }
+.avatar-side input[type=file]::file-selector-button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 6px 14px;
+  margin-right: 12px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-spring);
+}
+.avatar-side input[type=file]::file-selector-button:hover { background: var(--accent-deep); }
+.avatar-side input[type=file]::file-selector-button:active { transform: scale(0.97); }
+
+/* ---------- 滚动条（暖色细窄胶囊，对齐 hub 滚动条规范）---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-soft) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+  background-clip: padding-box;
+}
+/* 小区域用更窄滚动条 */
+pre::-webkit-scrollbar, .iv-items::-webkit-scrollbar, .skills-editor::-webkit-scrollbar, .experience-editor::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
 /* ---------- Toast 提示条（替代原生 alert）---------- */
 .toast {
