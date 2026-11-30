@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin 视觉统一 + DESIGN.md 纳入 hub · 方案分析与决策树</title>
+<style>
+  :root{
+    --bg:#faf5ec; --bg-soft:#f1e7d3; --surface:#fffdf8;
+    --ink:#3d3529; --muted:#6b5d49; --accent:#e08a3c; --accent-deep:#c26e24;
+    --accent-ink:#9a5518; --accent-soft:#f7e7cd; --line:#e8dcc4;
+    --err:#a0453a; --ok:#5a7a4a; --info:#52708a;
+    --font:'Jost','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:var(--font);font-size:15px;line-height:1.65;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;padding:48px 24px 80px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:30px;font-weight:700;letter-spacing:.01em;margin-bottom:6px}
+  .sub{font-size:15px;color:var(--muted);margin-bottom:32px}
+  h2{font-size:20px;font-weight:700;color:var(--accent-ink);margin:40px 0 14px;padding-bottom:10px;border-bottom:1.5px solid var(--accent-soft)}
+  h3{font-size:16px;font-weight:700;margin:24px 0 10px}
+  p{margin:10px 0}
+  .card{background:var(--surface);border-radius:18px;padding:24px 26px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);margin-right:6px}
+  .tag.now{background:#0a0a0a;color:#fff}
+  .tag.target{background:var(--accent);color:#fffdf8}
+  .tag.cross{background:var(--info);color:#fffdf8}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:700;color:var(--accent-ink);background:var(--bg-soft);font-size:13px;letter-spacing:.04em}
+  td.dim{color:var(--muted)}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:16px 0}
+  .vs>div{border-radius:14px;padding:16px 18px}
+  .vs .now{background:#eef0f2;border:1px solid #d9dde1}
+  .vs .target{background:var(--surface);border:1.5px solid var(--accent-soft)}
+  .vs .hub{background:#f6f8fa;border:1px solid #e4e9ee}
+  .vs h4{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .vs .now h4{color:#0a0a0a}
+  .vs .target h4{color:var(--accent-ink)}
+  .vs .hub h4{color:#3d5871}
+  .swatch{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.1);vertical-align:middle;margin-right:5px}
+
+  .tree{background:var(--bg-soft);border-radius:14px;padding:20px 24px;margin:16px 0;font-size:13.5px;line-height:1.9}
+  .tree .node{font-weight:700;color:var(--accent-ink)}
+  .tree .opt{padding-left:20px}
+  .tree .pick{background:var(--surface);border-radius:8px;padding:2px 8px;font-weight:700;color:var(--ok)}
+  .tree .drop{color:var(--muted);text-decoration:line-through}
+
+  .rec{background:linear-gradient(135deg,var(--accent-soft),var(--surface));border:1.5px solid var(--accent);border-radius:16px;padding:20px 24px;margin:18px 0}
+  .rec h3{color:var(--accent-ink);margin-top:0}
+  .rec .why{font-size:14px;color:var(--muted);margin-top:8px}
+
+  .repos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+  .repo{border-radius:14px;padding:18px 20px}
+  .repo.resume{background:var(--surface);border:1.5px solid var(--accent-soft)}
+  .repo.hub{background:#f6f8fa;border:1.5px solid #c5d2dd}
+  .repo h4{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .repo.resume h4{color:var(--accent-ink)}
+  .repo.hub h4{color:#3d5871}
+  .repo ul{list-style:none;padding:0;margin:6px 0}
+  .repo li{padding:4px 0 4px 18px;position:relative;font-size:13.5px}
+  .repo li::before{content:'▸';position:absolute;left:2px;color:var(--accent)}
+  .repo.hub li::before{color:#8fa6b8}
+
+  ul.clean{list-style:none;padding:0}
+  ul.clean li{padding:6px 0 6px 22px;position:relative}
+  ul.clean li::before{content:'';position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.65}
+  ul.clean li.bad::before{background:var(--err)}
+  code{background:var(--bg-soft);padding:1px 6px;border-radius:5px;font-size:13px}
+  .foot{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ink);color:#fffdf8;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Admin 视觉统一 + DESIGN.md 纳入 hub · 方案分析与决策树</h1>
+<p class="sub">Resume 项目 · /admin 向主站暖色 8 区看齐 + 设计文档挂靠 living-styleguide 中枢 · 2026-11-30 · ship-it Step 1 产出物</p>
+
+<!-- ==================== 选项 ==================== -->
+<h2><span class="tag">选项</span>R1：admin 视觉统一的基准</h2>
+<p>扫描结论：当前 <code>admin.css</code> 走的是"app-screens 规则 / 平面卡片 / 1px 线 / 无阴影 / teal 点缀"，与主站 <code>style.css</code> 的"暖色 8 区"是两套完全不同的设计语言——这是"不友好"的根因。</p>
+
+<div class="vs">
+  <div class="now">
+    <h4><span class="tag now">现状</span>admin 冷灰扁平</h4>
+    <p style="font-size:12.5px;color:#5a6068">#eef0f2 冷灰底<br>#256f82 teal 青<br>1px 线 + 无阴影<br>圆角 6/8/10/9/999 混用</p>
+  </div>
+  <div class="target">
+    <h4><span class="tag target">目标</span>主站暖色 8 区</h4>
+    <p style="font-size:12.5px;color:var(--muted)"><span class="swatch" style="background:#faf5ec"></span>#faf5ec 暖奶油<br><span class="swatch" style="background:#e08a3c"></span>#e08a3c 琥珀橙<br>大圆角 22-30px + 轻阴影<br>胶囊形导航</p>
+  </div>
+  <div class="hub">
+    <h4><span class="tag cross">hub</span>静海银（不作基准）</h4>
+    <p style="font-size:12.5px;color:#51626f"><span class="swatch" style="background:#8fa6b8"></span>#8fa6b8 静海银<br><span class="swatch" style="background:#f6f8fa"></span>#f6f8fa 冷灰白<br>玻璃拟态三档<br>与暖色是对立美学</p>
+  </div>
+</div>
+
+<h3>R1 三个候选</h3>
+<ul class="clean">
+  <li><strong>方案 A：admin 向主站「暖色 8 区」看齐</strong>——只改 admin，主站不动。<span class="tag">推荐</span><span class="pill">用户选定</span></li>
+  <li><strong>方案 B：admin + 主站一起升到「静海银」</strong>——两边都改，主站推翻重来，风险最大。<span class="drop" style="color:var(--muted);text-decoration:line-through">用户否决</span></li>
+  <li><strong>方案 C：只修 admin 内部不一致</strong>——admin 不向主站靠拢，维持冷灰扁平。<span class="drop" style="color:var(--muted);text-decoration:line-through">用户否决</span></li>
+</ul>
+
+<!-- ==================== R2 ==================== -->
+<h2><span class="tag">选项</span>R2：治理深度</h2>
+<ul class="clean">
+  <li><strong>一并治理</strong>——视觉统一 + 修 var(--border) + 清 6 处内联硬编码 + 替换 6 处原生 alert + 补按压 spring/焦点光环。<span class="pill">用户选定</span></li>
+  <li><strong>仅视觉统一</strong>——缺陷留待后续，改动面最小但 admin 仍有暗病。<span class="drop" style="color:var(--muted);text-decoration:line-through">用户否决</span></li>
+</ul>
+
+<!-- ==================== R3 ==================== -->
+<h2><span class="tag">选项</span>R3：DESIGN.md 纳入 living-styleguide 中枢</h2>
+<p>实测查证：Resume <strong>没有 DESIGN.md</strong>（仅 CHANGELOG.md/README.md）；living-styleguide 是设计中枢（DESIGN.md 526 行静海银 + projects/baobaozhushou/DESIGN.md 先例 + sync-targets.json 仅挂豹豹 + docs/design-sync-guide.md 规定"项目直读 hub 不落地副本"）。Resume 暖色 8 区与 hub 静海银是两套对立美学，但 hub 的"项目专属"机制允许两者并存。</p>
+
+<h3>R3 三个候选</h3>
+<ul class="clean">
+  <li><strong>选项乙：挂靠 hub 的 projects/resume/</strong>——在 living-styleguide 仓内新建 projects/resume/DESIGN.md + 更新索引 + sync-targets + Resume 新建 CLAUDE.md 指向 hub。<span class="tag">推荐</span><span class="pill">用户选定</span></li>
+  <li><strong>选项甲：Resume 仓内单独建 docs/DESIGN.md</strong>——不碰 hub，零跨仓耦合，但享受不到 hub 管理。<span class="drop" style="color:var(--muted);text-decoration:line-through">用户否决</span></li>
+  <li><strong>选项丙：暖色 8 区提升为 hub 共享核心</strong>——把暖色塞进 hub DESIGN.md 通用核心。<span class="drop" style="color:var(--muted);text-decoration:line-through">不推荐（破坏 hub 简洁性）</span></li>
+</ul>
+
+<!-- ==================== 决策树 ==================== -->
+<h2><span class="tag">决策树</span>三轮决策的完整路径</h2>
+<div class="tree">
+  <div class="node">R1：admin 应不应该和主站视觉一致？向哪套看齐？</div>
+  <div class="opt">├─ 向主站暖色 8 区看齐（只改 admin） → 方案 A <span class="pick">✓ 用户选定</span></div>
+  <div class="opt">├─ 升级到静海银（主站也改） → 方案 B <span class="drop">用户否决</span></div>
+  <div class="opt">└─ 只修 admin 内部 → 方案 C <span class="drop">用户否决</span></div>
+  <br>
+  <div class="node">R2：除视觉统一外，要不要一并治理缺陷？</div>
+  <div class="opt">├─ 一并治理（var(--border) + 硬编码 + alert + spring/光环） <span class="pick">✓ 用户选定</span></div>
+  <div class="opt">└─ 仅视觉统一，缺陷留后续 <span class="drop">用户否决</span></div>
+  <br>
+  <div class="node">R3：Resume 设计文档要不要纳入 living-styleguide 中枢？</div>
+  <div class="opt">├─ 挂靠 hub 的 projects/resume/（跨两仓改动） → 选项乙 <span class="pick">✓ 用户选定 + 授权跨仓</span></div>
+  <div class="opt">├─ Resume 仓内单独建 docs/DESIGN.md → 选项甲 <span class="drop">用户否决</span></div>
+  <div class="opt">└─ 暖色提升为 hub 共享核心 → 选项丙 <span class="drop">不推荐</span></div>
+</div>
+
+<!-- ==================== 推荐 ==================== -->
+<h2><span class="tag">推荐</span>方案 A + 一并治理 + 挂靠 hub（团队模式）</h2>
+<div class="rec">
+  <h3>推荐组合：方案 A · 深度治理 · 挂靠 hub · 团队模式</h3>
+  <p><strong>做法</strong>：① admin.css 全面改用主站暖色令牌（暖奶油底 / 琥珀橙强调 / 大圆角 + 轻阴影 / 胶囊形导航），admin.js 清掉 6 处内联硬编码、6 处原生 alert 替换为 toast，修掉 var(--border) 等暗病；② 在 living-styleguide 仓内新建 projects/resume/DESIGN.md 沉淀暖色 8 区为项目专属规格，更新索引与 sync-targets；③ Resume 新建 CLAUDE.md 指向 hub。主站 style.css 不动。</p>
+  <p class="why"><strong>为什么不选 B</strong>：主站暖色 8 区成熟稳定（v1.3.0 起，17 份 spec 沉淀），强行换静海银会让主站面临回归风险，且与"只改 admin"意图不符。<strong>为什么不选 C</strong>：用户明确要"适配统一性"，C 方案 admin 仍与主站割裂。<strong>为什么挂靠 hub</strong>：hub 已有 baobaozhushou 先例的成熟"项目专属"机制，Resume 暖色 8 区作为项目专属完整保留，与 hub 通用核心（静海银）并存不冲突，未来可双向借鉴。</p>
+</div>
+
+<!-- ==================== 风格不冲突策略 ==================== -->
+<h2><span class="tag">理由</span>风格不冲突策略：通用骨架复用 + 配色项目专属</h2>
+<p>用户要求"两个项目的风格不可以冲突，利用好可以复用的通用设计模板"。实测 hub DESIGN.md 526 行后，发现 hub 内容分两类——与配色无关的<strong>通用骨架</strong>（Resume 直接复用，零冲突）和<strong>配色/材质</strong>（Resume 作为项目专属差异化）。正确姿势不是"让 Resume 变成静海银"，而是"复用通用骨架 + 暖色作为项目专属 + 如实记录材质差异"。</p>
+
+<h3>✅ 通用骨架复用（与配色无关，对齐 hub 通用模板）</h3>
+<table>
+<thead><tr><th>类别</th><th>hub 通用模板</th><th>Resume 现状</th><th>复用方式</th></tr></thead>
+<tbody>
+<tr><td>Typography</td><td>display 30-38 / h1 24 / h2 17 / body 15 / sm 14.5 / xs 13 / 2xs 12 / micro 11；line-height 1.6-1.7</td><td>body 16px / lh 1.65</td><td>admin 对齐 hub 阶梯，body 15px</td></tr>
+<tr><td>Spacing</td><td>4px 网格 space-1(4)~space-8(96)</td><td>4/6/8/12/14/16/20/24/36 混杂</td><td>admin 对齐 space 阶梯</td></tr>
+<tr><td>Radius</td><td>xs 6 / sm 10 / 16(上限) / pill 999(唯一例外)</td><td>6/8/10/9/999 混用</td><td>admin 对齐 radius 令牌（9px→10px）</td></tr>
+<tr><td>Shadow</td><td>shadow 卡片轻阴影 / shadow-lg 弹窗</td><td>无阴影</td><td>admin 加 shadow 令牌值</td></tr>
+<tr><td>动画</td><td>ease 标准 / ease-spring 果冻回弹；dur-fast 0.16 / dur 0.24 / dur-slow 0.4</td><td>0.15s ease</td><td>admin 对齐动画令牌</td></tr>
+<tr><td>按钮 .bb-btn</td><td>padding 10px 20px / 14.5px / 600 / radius-sm；按压 scale(0.97)+spring；触控≥40px</td><td>.btn 40px/14px/500/6px</td><td>admin 对齐 bb-btn 规格</td></tr>
+<tr><td>输入 .bb-input</td><td>padding 11px 14px / 1.5px border / radius-sm；聚焦 3px 光环</td><td>input 40px/1px/6px</td><td>admin 对齐 bb-input 规格</td></tr>
+</tbody>
+</table>
+
+<h3>⚠️ 配色/材质项目专属（与 hub 静海银并存不冲突）</h3>
+<table>
+<thead><tr><th>类别</th><th>hub 静海银</th><th>Resume 暖色 8 区</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>主色</td><td><span class="swatch" style="background:#8fa6b8"></span>silver-500 #8fa6b8</td><td><span class="swatch" style="background:#e08a3c"></span>accent #e08a3c 琥珀橙</td><td>项目专属，不同项目不同主色，不冲突</td></tr>
+<tr><td>底色</td><td><span class="swatch" style="background:#f6f8fa"></span>bg #f6f8fa 冷灰白</td><td><span class="swatch" style="background:#faf5ec"></span>bg #faf5ec 暖奶油</td><td>项目专属</td></tr>
+<tr><td>卡片材质</td><td>玻璃拟态三档（blur+saturate+半透明）</td><td>实色 #fffdf8 + 轻阴影</td><td>Known Gap：无玻璃拟态</td></tr>
+<tr><td>点缀色</td><td>coral 珊瑚橙 ≤3%</td><td>accent 琥珀橙贯穿</td><td>项目专属</td></tr>
+<tr><td>暗色模式</td><td>完整三态</td><td>无</td><td>Known Gap</td></tr>
+<tr><td>漂浮光斑/环境光</td><td>三层径向渐变 + 漂浮光斑</td><td>无</td><td>Known Gap</td></tr>
+</tbody>
+</table>
+
+<div class="rec" style="margin-top:14px">
+  <h3 style="margin-top:0">核心策略：hub 唯一真相源 + 两类令牌分离声明</h3>
+  <p>遵循 baobaozhushou 模式：<strong>设计文档的唯一真相源 = hub <code>D:\project\living-styleguide</code></strong>，Resume 仓内不建 DESIGN.md 副本，只建 CLAUDE.md 作为指针引用 hub。暖色令牌的值定义在 hub 的 <code>projects/resume/DESIGN.md</code>「Resume 业务配色」节，admin.css 和 spec 都是消费者，不另立真相源——这样令牌清单只维护一份，不会漂移。</p>
+  <p>admin.css :root 把令牌分两类——① <strong>暖色令牌</strong>（项目专属，值从 hub projects/resume/DESIGN.md 读取）；② <strong>通用骨架令牌</strong>（radius/shadow/ease/dur，值从 hub DESIGN.md 通用模板读取，shadow rgba 基色用暖色 ink）。projects/resume/DESIGN.md 同样分两节：业务配色（暖色）+ 实现指针（通用骨架复用）。这样 Resume 与 hub <strong>共享结构骨架、各异配色材质、单一真相源</strong>，从根本上不冲突、不漂移。</p>
+</div>
+
+<!-- ==================== 跨仓库改动 ==================== -->
+<h2><span class="tag cross">跨仓库</span>两个仓库的改动清单</h2>
+<div class="repos">
+  <div class="repo resume">
+    <h4>Resume 仓 <span class="tag target">改动对象</span></h4>
+    <ul>
+      <li><code>public/admin.css</code> 重写 :root 令牌 + 全组件对齐主站 + 修 var(--border)</li>
+      <li><code>public/admin.js</code> 清 6 处内联硬编码 + 替换 6 处 alert 为 toast</li>
+      <li><code>test/test.py</code> 更新 4 条 admin 断言 + 新增 C1-C12 用例</li>
+      <li><code>test/test.py.gz</code> gzipSync 重新生成</li>
+      <li><code>CLAUDE.md</code> 新建，指向 hub 路径</li>
+      <li><code>docs/specs/2026-11-30-admin-unify-style.md</code> 本 spec</li>
+      <li><code>CHANGELOG.md</code> + <code>package.json</code> 版本 1.9.1→1.9.2</li>
+    </ul>
+  </div>
+  <div class="repo hub">
+    <h4>living-styleguide 仓 <span class="tag cross">改动对象</span></h4>
+    <ul>
+      <li><code>projects/resume/DESIGN.md</code> 新建（暖色 8 区令牌 + admin 实现指针 + Known Gaps）</li>
+      <li><code>projects/README.md</code> 索引加 Resume 一行</li>
+      <li><code>sync-targets.json</code> projects 加 resume 项</li>
+    </ul>
+  </div>
+</div>
+<p style="font-size:13px;color:var(--muted);margin-top:8px"><strong>规范基准</strong> = living-styleguide（hub 架构权威）；<strong>改动对象</strong> = living-styleguide + Resume（两仓都改，用户 R3 已授权）。Resume 仓内不建 DESIGN.md 副本（守 hub 所有权纪律）。</p>
+
+<!-- ==================== 理由 ==================== -->
+<h2><span class="tag">理由</span>关键技术判断</h2>
+<ul class="clean">
+  <li><strong>令牌复用可行</strong>：主站 :root 已定义 9 个暖色令牌，admin.css 只需复制值到自己的 :root（不 @import style.css，保持后台加载独立）。</li>
+  <li><strong>admin.css 独立加载</strong>：admin.html 只引 /admin.css 不引 /style.css（test.py C8/C26/C28 断言印证）。令牌复制不 @import，保持后台加载独立、不耦合主站样式变更。</li>
+  <li><strong>测试需同步更新</strong>：test.py 4 条断言锚定 admin 现状（C8/C26/C28/C12），前三条"独立性"语义本次主动打破（admin 仍独立加载但视觉向主站看齐），断言按契约派生更新为"自带暖色令牌 + 不引 style.css"。</li>
+  <li><strong>alert 替换为零依赖</strong>：6 处原生 alert 替换为 admin.css 内 .toast 提示条（fixed + 自动消失），不引入任何依赖。</li>
+  <li><strong>hub 纳入有先例</strong>：baobaozhushou 已挂 projects/baobaozhushou/DESIGN.md（62 行，结构清晰），Resume 照搬格式即可。hub 的 CLAUDE.md L61 已预留"未来项目（如 Resume）加入"位置。</li>
+  <li><strong>暖色与静海银并存</strong>：hub 的分类原则明确"项目专属 = 业务配色 + Known Gaps"，Resume 暖色 8 区作为项目专属保留，不与 hub 通用核心（静海银）冲突。Known Gaps 如实记录差异（无暗色模式/无玻璃拟态/innerHTML 拼接），不强行收敛。</li>
+  <li class="bad"><strong>风险点</strong>：跨两仓改动，提交时需注意 living-styleguide 仓的渲染器不变式（改 hub DESIGN.md 才有约束，我们只加 projects/resume/ 不动 hub DESIGN.md 主体，安全）；admin.js 30KB 接近大文件阈值，优先小步 edit。</li>
+</ul>
+
+<h3>影响面速览</h3>
+<table>
+<thead><tr><th>项</th><th>影响</th></tr></thead>
+<tbody>
+<tr><td>Resume /admin</td><td>3 视图 11 卡片块视觉对齐暖色 8 区</td></tr>
+<tr><td>Resume 主站</td><td>不动（/ai 等版本页零影响）</td></tr>
+<tr><td>Resume 接口/数据</td><td>不动（6 个 API 端点 + resume.json + interview.json）</td></tr>
+<tr><td>living-styleguide</td><td>新增 projects/resume/ + 索引 + sync-targets（不动 hub DESIGN.md 主体）</td></tr>
+<tr><td>测试</td><td>test.py 4 条 admin 断言更新 + 新增 C1-C12 用例</td></tr>
+<tr><td>依赖</td><td>无新增（零依赖约束不变）</td></tr>
+</tbody>
+</table>
+
+<div class="foot">
+  本文件是 ship-it Step 1 的方案分析产出物（C9 硬约束），供 <code>check_spec.py --stage draft</code> 校验。<br>
+  含决策树结构标记：选项 / 推荐 / 决策树 / 理由（≥2 个）。覆盖 R1-R3 三轮决策。后续 spec §1/§2 引用本文件路径。
+</div>
+
+</div>
+</body>
+</html>
