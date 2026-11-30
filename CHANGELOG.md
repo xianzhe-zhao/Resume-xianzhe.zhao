@@ -1,5 +1,27 @@
 # 更新日志
 
+## [1.9.2] - 2026-11-30
+
+### Admin 视觉统一 + DESIGN.md 纳入 hub（spec：`docs/specs/2026-11-30-admin-unify-style.md` rev 1）
+
+- **C1** admin.css 令牌体系对齐主站暖色 8 区 + 复用 hub 通用骨架（暖色令牌 11 个 + 通用骨架令牌 11 个，两类分离声明）
+- **C2** 卡片+表单视觉对齐（大圆角 var(--radius) + 轻阴影 var(--shadow) + 暖色底，清杂色 #fcfaf6/#fff）
+- **C3** 按钮+输入交互对齐（按压 scale(0.97)+ease-spring + 3px 焦点光环）
+- **C4** 导航+版本 tab 胶囊形对齐（圆角 var(--radius-pill) + 暖色 active）
+- **C5** 修 CSS 暗病（var(--border)→var(--line) + 清杂色 + 清孤立 9px 圆角）
+- **C6** admin.js 清 6 处内联硬编码（改走 CSS 类 .form-hint/.save-status/.share-label）
+- **C7** 6 处原生 alert 替换为 toast 提示条（showToast 函数 + .toast 样式，零依赖）
+- **C8** 登录页+面试题库视觉对齐暖色
+- **C9** 核心回归 + test.py 4 条断言更新 + 新增 AC1-AC12 用例（321/321 PASS）
+- **C10** living-styleguide hub 新建 projects/resume/DESIGN.md（暖色 8 区项目专属，5 节结构）
+- **C11** hub 索引 + sync-targets 加 resume 项
+- **C12** Resume 新建 CLAUDE.md 指向 hub（不建 DESIGN.md 副本，baobaozhushou 模式）
+
+**跨两仓改动**：hub PR #9 已合并（projects/resume/ + 索引 + sync-targets）；Resume PR 本轮提交
+**hub 唯一真相源**：暖色令牌值定义在 hub projects/resume/DESIGN.md，Resume 仓不维护副本
+**风格不冲突**：通用骨架复用（typography/spacing/radius/shadow/动画）+ 配色项目专属（暖色 8 区 vs 静海银并存）
+**测试**：321/321 PASS（test.py 全量，含新增 AC1-AC12）
+
 ## [1.9.1] - 2026-11-27
 
 ### 打印/PDF 三问题修复（spec：`docs/specs/2026-11-25-print-fix.md` rev 4）

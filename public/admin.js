@@ -9,6 +9,69 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
+  /* ============ Toast 提示条（替代原生 alert）============ */
+  var toastTimer = null;
+  function showToast(msg, type) {
+    var old = document.querySelector('.toast');
+    if (old) { old.remove(); }
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    var el = document.createElement('div');
+    el.className = 'toast' + (type === 'err' ? ' err' : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    /* 触发进入动画 */
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 300);
+      toastTimer = null;
+    }, 2000);
+  }
+
+  /* ============ 自定义下拉框（替代原生 select，暖色统一）============ */
+  function initCustomSelect(id) {
+    var trigger = document.getElementById(id + '_trigger');
+    var panel = document.getElementById(id + '_panel');
+    var label = document.getElementById(id + '_label');
+    var hidden = document.getElementById(id);
+    if (!trigger || !panel || !hidden) return;
+    function close() {
+      panel.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.classList.remove('open');
+    }
+    function open() {
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      trigger.classList.add('open');
+    }
+    trigger.onclick = function (e) {
+      e.stopPropagation();
+      if (panel.hidden) { open(); } else { close(); }
+    };
+    panel.querySelectorAll('.bb-select-option').forEach(function (opt) {
+      opt.onclick = function () {
+        var val = opt.getAttribute('data-value');
+        var lbl = opt.getAttribute('data-label');
+        hidden.value = val;
+        label.textContent = lbl;
+        panel.querySelectorAll('.bb-select-option').forEach(function (o) { o.classList.remove('selected'); });
+        opt.classList.add('selected');
+        close();
+      };
+    });
+    /* 点外部关闭 */
+    document.addEventListener('click', function (e) {
+      if (panel.hidden) return;
+      var wrap = document.getElementById(id + 'Wrap') || trigger.parentElement;
+      if (!wrap.contains(e.target)) close();
+    });
+    /* Esc 关闭 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) close();
+    });
+  }
+
   /* ============ 登录页 ============ */
   function renderLogin(msg, msgType) {
     root.innerHTML =
@@ -133,22 +196,33 @@
       row('求职意向 / 职位标题', 'ver_title', v.title) +
       rowTA('个人简介', 'ver_summary', v.summary) +
       '<div class="form-row"><label>核心优势（4 条，每条一行标题|描述）</label>' +
-      '<textarea id="ver_advantages" rows="6" style="min-height:160px">' +
+      '<textarea id="ver_advantages" class="textarea-tall" rows="6">' +
       esc((v.advantages || []).map(function (a) { return a.title + '|' + a.text; }).join('\n')) +
       '</textarea></div>' +
       '<div class="form-row"><label>主打项目（featuredProject）</label>' +
-      '<select id="ver_featuredProject">' +
+      '<div class="bb-select" id="featuredProjectWrap">' +
+      '<button type="button" class="bb-select-trigger" id="ver_featuredProject_trigger" aria-haspopup="listbox" aria-expanded="false">' +
+      '<span class="bb-select-value" id="ver_featuredProject_label">' + esc((function(){ var fp = DATA.base.projects || []; for (var i=0;i<fp.length;i++){ if(fp[i].id === v.featuredProject) return fp[i].title; } return fp[0]?fp[0].title:'未选择'; })()) + '</span>' +
+      '<svg class="bb-select-arrow" width="12" height="12" viewBox="0 0 12 12"><path d="M2 4 L6 8 L10 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '<div class="bb-select-panel" id="ver_featuredProject_panel" role="listbox" hidden>' +
+      (DATA.base.projects || []).map(function (p) {
+        return '<div class="bb-select-option' + (p.id === v.featuredProject ? ' selected' : '') + '" role="option" data-value="' + esc(p.id) + '" data-label="' + esc(p.title) + '">' + esc(p.title) + '</div>';
+      }).join('') +
+      '</div>' +
+      '<select id="ver_featuredProject" hidden>' +
       (DATA.base.projects || []).map(function (p) {
         return '<option value="' + esc(p.id) + '"' + (p.id === v.featuredProject ? ' selected' : '') + '>' + esc(p.title) + '</option>';
       }).join('') +
-      '</select></div>' +
+      '</select>' +
+      '</div></div>' +
       '</div>' +
 
       /* —— 分享与导出 —— */
       '<div class="admin-card"><h2>分享与导出</h2>' +
-      '<p style="font-size:13px;color:#5a6068;margin-bottom:14px">把对应版本的链接发给不同的人，或导出独立 HTML 文件离线分享。</p>' +
+      '<p class="form-hint">把对应版本的链接发给不同的人，或导出独立 HTML 文件离线分享。</p>' +
       verKeys.map(function (k) {
-        return '<div class="share-item"><div><div style="font-weight:600;font-size:14px">' + esc(vers[k].label) + '（' + esc(vers[k].title) + '）</div>' +
+        return '<div class="share-item"><div><div class="share-label">' + esc(vers[k].label) + '（' + esc(vers[k].title) + '）</div>' +
           '<div class="url">' + esc(location.origin + '/' + k) + '</div></div>' +
           '<div class="actions"><button class="mini-btn" data-copy="' + esc(k) + '">复制链接</button>' +
           '<button class="mini-btn accent" data-export="' + esc(k) + '">导出 HTML</button>' +
@@ -160,7 +234,7 @@
       '<div class="btn-row">' +
       '<button class="btn accent" id="saveBtn">保存全部</button>' +
       '<button class="btn ghost" id="logoutBtn">退出登录</button>' +
-      '<span id="saveStatus" style="font-size:13px;color:#5a6068;align-self:center"></span>' +
+      '<span id="saveStatus" class="save-status"></span>' +
       '</div>' +
       '</div>';
 
@@ -238,7 +312,7 @@
       '<span class="ver-tab active" data-tab="resume">简历</span>' +
       '</div></div>' +
       '<div class="admin-card"><h2>面试题库（' + cats.reduce(function (s, c) { return s + (c.items || []).length; }, 0) + ' 题 · ' + cats.length + ' 分类）</h2>' +
-      '<p style="font-size:13px;color:#5a6068;margin-bottom:14px">每条答案用 rel 绑定简历字段，用 dirs 标记所属方向。简历改动后只提示复核，不自动改写答案。</p>' +
+      '<p class="form-hint">每条答案用 rel 绑定简历字段，用 dirs 标记所属方向。简历改动后只提示复核，不自动改写答案。</p>' +
       '<div id="interviewFilter" class="interview-filter">' +
       '<span class="iv-chip on" data-dir="ALL">全部</span>' +
       '<span class="iv-chip" data-dir="ai">AI</span>' +
@@ -273,7 +347,7 @@
       '<div class="btn-row">' +
       '<button class="btn accent" id="saveInterviewBtn">保存题库</button>' +
       '<button class="btn ghost" id="backResumeBtn">返回简历</button>' +
-      '<span id="ivSaveStatus" style="font-size:13px;color:#5a6068;align-self:center"></span>' +
+      '<span id="ivSaveStatus" class="save-status"></span>' +
       '</div>' +
       '</div>';
     bindInterviewEvents();
@@ -287,7 +361,7 @@
       avatarFile.onchange = function () {
         var file = avatarFile.files[0];
         if (!file) return;
-        if (file.size > 2 * 1024 * 1024) { alert('图片不能超过 2MB'); return; }
+        if (file.size > 2 * 1024 * 1024) { showToast('图片不能超过 2MB', 'err'); return; }
         var reader = new FileReader();
         reader.onload = function () {
           fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: reader.result }) })
@@ -298,10 +372,10 @@
                 var prev = document.getElementById('avatarPreview');
                 prev.innerHTML = '<img src="' + esc(res.path) + '">';
                 var st = document.getElementById('saveStatus');
-                st.textContent = '头像已上传，请点「保存全部」生效'; st.style.color = '#256f82';
-              } else { alert(res.error || '上传失败'); }
+                st.textContent = '头像已上传，请点「保存全部」生效'; st.className = 'save-status warn';
+              } else { showToast(res.error || '上传失败', 'err'); }
             })
-            .catch(function () { alert('上传失败，请重试'); });
+            .catch(function () { showToast('上传失败，请重试', 'err'); });
         };
         reader.readAsDataURL(file);
       };
@@ -383,6 +457,8 @@
     document.querySelectorAll('[data-export]').forEach(function (b) {
       b.onclick = function () { exportHTML(b.getAttribute('data-export')); };
     });
+    // 自定义下拉框（featuredProject）
+    initCustomSelect('ver_featuredProject');
     // 保存
     document.getElementById('saveBtn').onclick = saveAll;
     // 退出
@@ -560,7 +636,7 @@
           st.textContent = '已保存'; dirty = false;
           if (res.needsReview && res.needsReview.length > 0) {
             st.textContent = '已保存。' + res.needsReview.length + ' 条面试答案引用了你刚修改的经历，请到面试题库复核';
-            st.style.color = '#a8631a';
+            st.className = 'save-status warn';
           }
           setTimeout(function () { st.textContent = ''; }, 4000);
         }
@@ -606,7 +682,7 @@
       a.download = 'resume-' + verKey + '.html';
       a.click();
       URL.revokeObjectURL(a.href);
-    }).catch(function () { alert('导出失败，请重试'); });
+    }).catch(function () { showToast('导出失败，请重试', 'err'); });
   }
 
   /* ============ 启动：检查登录状态 ============ */
