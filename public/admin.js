@@ -9,6 +9,25 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
+  /* ============ Toast 提示条（替代原生 alert）============ */
+  var toastTimer = null;
+  function showToast(msg, type) {
+    var old = document.querySelector('.toast');
+    if (old) { old.remove(); }
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    var el = document.createElement('div');
+    el.className = 'toast' + (type === 'err' ? ' err' : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    /* 触发进入动画 */
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 300);
+      toastTimer = null;
+    }, 2000);
+  }
+
   /* ============ 登录页 ============ */
   function renderLogin(msg, msgType) {
     root.innerHTML =
@@ -146,9 +165,9 @@
 
       /* —— 分享与导出 —— */
       '<div class="admin-card"><h2>分享与导出</h2>' +
-      '<p style="font-size:13px;color:#5a6068;margin-bottom:14px">把对应版本的链接发给不同的人，或导出独立 HTML 文件离线分享。</p>' +
+      '<p class="form-hint">把对应版本的链接发给不同的人，或导出独立 HTML 文件离线分享。</p>' +
       verKeys.map(function (k) {
-        return '<div class="share-item"><div><div style="font-weight:600;font-size:14px">' + esc(vers[k].label) + '（' + esc(vers[k].title) + '）</div>' +
+        return '<div class="share-item"><div><div class="share-label">' + esc(vers[k].label) + '（' + esc(vers[k].title) + '）</div>' +
           '<div class="url">' + esc(location.origin + '/' + k) + '</div></div>' +
           '<div class="actions"><button class="mini-btn" data-copy="' + esc(k) + '">复制链接</button>' +
           '<button class="mini-btn accent" data-export="' + esc(k) + '">导出 HTML</button>' +
@@ -160,7 +179,7 @@
       '<div class="btn-row">' +
       '<button class="btn accent" id="saveBtn">保存全部</button>' +
       '<button class="btn ghost" id="logoutBtn">退出登录</button>' +
-      '<span id="saveStatus" style="font-size:13px;color:#5a6068;align-self:center"></span>' +
+      '<span id="saveStatus" class="save-status"></span>' +
       '</div>' +
       '</div>';
 
@@ -238,7 +257,7 @@
       '<span class="ver-tab active" data-tab="resume">简历</span>' +
       '</div></div>' +
       '<div class="admin-card"><h2>面试题库（' + cats.reduce(function (s, c) { return s + (c.items || []).length; }, 0) + ' 题 · ' + cats.length + ' 分类）</h2>' +
-      '<p style="font-size:13px;color:#5a6068;margin-bottom:14px">每条答案用 rel 绑定简历字段，用 dirs 标记所属方向。简历改动后只提示复核，不自动改写答案。</p>' +
+      '<p class="form-hint">每条答案用 rel 绑定简历字段，用 dirs 标记所属方向。简历改动后只提示复核，不自动改写答案。</p>' +
       '<div id="interviewFilter" class="interview-filter">' +
       '<span class="iv-chip on" data-dir="ALL">全部</span>' +
       '<span class="iv-chip" data-dir="ai">AI</span>' +
@@ -273,7 +292,7 @@
       '<div class="btn-row">' +
       '<button class="btn accent" id="saveInterviewBtn">保存题库</button>' +
       '<button class="btn ghost" id="backResumeBtn">返回简历</button>' +
-      '<span id="ivSaveStatus" style="font-size:13px;color:#5a6068;align-self:center"></span>' +
+      '<span id="ivSaveStatus" class="save-status"></span>' +
       '</div>' +
       '</div>';
     bindInterviewEvents();
@@ -287,7 +306,7 @@
       avatarFile.onchange = function () {
         var file = avatarFile.files[0];
         if (!file) return;
-        if (file.size > 2 * 1024 * 1024) { alert('图片不能超过 2MB'); return; }
+        if (file.size > 2 * 1024 * 1024) { showToast('图片不能超过 2MB', 'err'); return; }
         var reader = new FileReader();
         reader.onload = function () {
           fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: reader.result }) })
@@ -298,10 +317,10 @@
                 var prev = document.getElementById('avatarPreview');
                 prev.innerHTML = '<img src="' + esc(res.path) + '">';
                 var st = document.getElementById('saveStatus');
-                st.textContent = '头像已上传，请点「保存全部」生效'; st.style.color = '#256f82';
-              } else { alert(res.error || '上传失败'); }
+                st.textContent = '头像已上传，请点「保存全部」生效'; st.className = 'save-status warn';
+              } else { showToast(res.error || '上传失败', 'err'); }
             })
-            .catch(function () { alert('上传失败，请重试'); });
+            .catch(function () { showToast('上传失败，请重试', 'err'); });
         };
         reader.readAsDataURL(file);
       };
@@ -560,7 +579,7 @@
           st.textContent = '已保存'; dirty = false;
           if (res.needsReview && res.needsReview.length > 0) {
             st.textContent = '已保存。' + res.needsReview.length + ' 条面试答案引用了你刚修改的经历，请到面试题库复核';
-            st.style.color = '#a8631a';
+            st.className = 'save-status warn';
           }
           setTimeout(function () { st.textContent = ''; }, 4000);
         }
@@ -606,7 +625,7 @@
       a.download = 'resume-' + verKey + '.html';
       a.click();
       URL.revokeObjectURL(a.href);
-    }).catch(function () { alert('导出失败，请重试'); });
+    }).catch(function () { showToast('导出失败，请重试', 'err'); });
   }
 
   /* ============ 启动：检查登录状态 ============ */
