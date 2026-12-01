@@ -1,5 +1,26 @@
 # 更新日志
 
+## [1.10.0] - 2026-12-01
+
+### 技能区改造：单卡整行分组表（spec：`docs/specs/2026-12-01-skills-table.md` rev 1）
+
+- **C1** `/ai` 等四方向的 03/SKILLS 由「3 列等高徽章卡」改为单卡整行分组表：`.skill-table` 容器 + 每个非空分组一行 `.skill-row`；空分组跳过，`base.skills` 为空时整区块不渲染
+- **C2** 图标由逐项（54 个）收敛为分组级：`ICONS` 新增 `code/server/monitor/database/sparkles/cpu/cloud/briefcase/terminal` 9 个 24×24 线性图标，新增 `GROUP_ICON` 映射（中文 9 组 + 英文 7 组），未命中回落 `chat`；技能区 svg 数 = 分组数
+- **C3** 每项技能渲染为 `.skill-chip` 胶囊（文本与 `title` 同为数据名），胶囊数 = 技能总数 54
+- **C4** 区块说明文案改为实时拼装：「9 个方向 · 54 项技能，分组呈现。」（EN：`9 directions · 54 skills, grouped.`），删除 UI 字典里硬编码的 7/28 文案
+- **C5** 4 个超长技能名改短名：`PostgreSQL`、`通义千问`、`BGE`、`LB + Nginx + WAS`；组数 9、技能总数 54 不变，`en` 段不动，详细描述仍保留在经历/项目段落
+- **C6** 响应式三档：≥1024px 两列（标签列 172px）、560–1023px 两列（148px）、<560px 单列堆叠（标签在上、胶囊在下，gap 8px）；390px 无横向滚动
+- **C7** 打印与 preview-mode 镜像的技能规则全部替换为行表规则（`.skill-table/.skill-row/.skill-row-head/.skill-row-ico/.skill-chips/.skill-chip`），`.skill-row` 加 `break-inside: avoid`，打印态与预览态不再出现两列/三列卡片网格；`.skills` 打印左右内边距保留
+- **C8** 入场动效目标由 `.skill-badge` 改为 `.skill-row`（stagger 0.06s、位移 16px），移除 yoyo 漂浮动画；ScrollTrigger `items` 改为 `.skill-row`；`prefers-reduced-motion` 下无动画、无 `opacity:0` 残留；胶囊 hover 背景变 `--accent-soft`（transition .24s）
+- **C9** 用 `gzip -9 -n` 重新打包 `public/app.js.gz`、`public/style.css.gz`，解压内容与明文 SHA-256 一致
+- **C10** 四方向页面加载与滚动到技能区全程 `pageerror` 为 0（`skills()` 对 `base.skills` 缺失、分组值为 null 不抛异常）
+- **C11** 核心功能回归：四方向页面 200、数据 API、鉴权、保存、头像上传、静态资源、404 断言；`/admin` 技能编辑保存后前台刷新可见
+- **C12** 版本号 1.9.3 → 1.10.0（feature → minor）
+
+**测试**：`python -X utf8 test/test.py` 289/289 PASS（EXIT=0）+ `node test/cdp-skills.mjs` 11/11 PASS（EXIT=0）+ `node test/cdp-print.mjs` 64/64 PASS（EXIT=0），合计 364/364，SKIP=0；报告 `docs/reviews/2026-12-01-test-report.md`
+**影响面**：`/ai` `/fullstack` `/erp` `/pm` 四方向共用的 03/SKILLS 区块（`base.skills` 9 组 54 项）；数据接口、admin 技能编辑、其他区块均无变更；零依赖不变（`package.json` dependencies 仍为空）
+**回滚**：`git revert` 本次提交（同时恢复 `public/app.js.gz`、`public/style.css.gz` 与 `data/resume.json` 的 4 个长名）
+
 ## [1.9.3] - 2026-12-01
 
 ### 首访冻结 + 导出 PDF 无响应 + 预览样式丢失修复（spec：`docs/specs/2026-11-30-fix-hero-freeze-print-export.md` rev 2）
