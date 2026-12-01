@@ -33,7 +33,7 @@
         "微信小程序"
       ],
       "数据": [
-        "PostgreSQL（pgvector 向量检索、索引与慢查询调优）",
+        "PostgreSQL",
         "MySQL",
         "SQL Server",
         "SQL"
@@ -51,13 +51,13 @@
       ],
       "模型": [
         "DeepSeek",
-        "通义千问（DashScope）",
+        "通义千问",
         "GLM",
         "Qwen",
-        "BGE（ONNX Runtime 推理）"
+        "BGE"
       ],
       "架构与运维": [
-        "LB + Nginx + WAS 高可用架构",
+        "LB + Nginx + WAS",
         "三星 SCP",
         "AWS",
         "阿里云",
@@ -202,7 +202,7 @@
           "三服务拆分（FastAPI 网关 + AI 服务 + 智能硬件服务），Vue3 + Vite 前端，MySQL 存业务数据、PostgreSQL + pgvector 存向量索引，PM2 进程管理，Cloudflare Tunnel 对外暴露，GitHub Actions 持续集成。",
           "零 CDN 依赖，纯离线可运行；自研开源设计规范可视化工具（读取 DESIGN.md 自动渲染色板/字体阶梯/间距尺/Do-Don'ts 对照卡），已在豹豹助手与协作文档两个真实项目落地。",
           "自研 Agent 编排层（不依赖 LangChain 等框架）：ToolRegistry 统一注册 28 个工具，JSON Schema 描述参数，新增工具无需改动编排层。",
-          "ReAct 多轮工具循环（思考 → 调用 → 观察，最大 5 轮；末轮强制不带工具逼出结论）+ 伪工具调用兼容（Markdown / XML / DSML 三种非标准格式统一为标准 tool_call）+ 多模型路由与降级（DeepSeek 主 + 阿里云百炼 qwen3.8-flash 故障降级，多 API Key 轮询）。",
+          "ReAct 多轮工具循环（思考 → 调用 → 观察，最大 5 轮；末轮强制不带工具逼出结论）+ 伪工具调用兼容（Markdown / XML / DSML 三种非标准格式统一为标准 tool_call）+ 多模型路由与降级（DeepSeek 主 + 阿里云百炼（DashScope）qwen3.8-flash 故障降级，多 API Key 轮询）。",
           "语义记忆：PostgreSQL + pgvector 存储对话向量，BGE-large-zh-v1.5（1024 维）ONNX Runtime 推理（免 torch 依赖）；写入拼接截断、读取 Top-3 召回并按 user_id 隔离；由 ChromaDB 迁移而来（embedding 768 → 1024 维）。"
         ],
         "stack": [

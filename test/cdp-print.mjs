@@ -8,8 +8,10 @@
 //   C17* 双打印按钮统一绑定（.js-print 数量 = 2）
 //   C18* window.__coverSvg 模块加载后即可用 + 封面图 404 → SVG 占位
 //   C19* WYSIWYG 预览：纸张 210/297mm + 白边 26/16mm + 工具条 + 无页卡/分页线 + 选方向不直接打印
-//   C20* 不分页长页导出：printToPDF 恰好 1 页（竖 210×3664mm / 横 297×2839mm，±50mm）
-//   C21* 总高测量：@page 稳定轮询定稿 210/297mm × H（H≈3664/2839mm）
+//   C20* 不分页长页导出：printToPDF 恰好 1 页（竖 210×3314mm / 横 297×2603mm，±50mm）
+//   C21* 总高测量：@page 稳定轮询定稿 210/297mm × H（H≈3314/2603mm）
+//   2026-12-01 技能区改造（spec docs/specs/2026-12-01-skills-table.md C7）：页面变短，
+//   长页总高基线按新产物实测更新（旧基线 竖 3664mm / 横 2839mm）。
 //   C23* 直接 Ctrl+P 一致性：beforeprint 注入竖版长页 → 1 页，afterprint 清理
 //   C24* 预览关闭与状态清理：类/工具条/@page 清除 + 幂等
 //   C14/C15 打印媒体回归：动画残留覆盖 + 单/双列布局 + 封面定高
@@ -352,7 +354,7 @@ async function main() {
     check('C19* 预览期导航栏隐藏', pv1.navbarDisplay === 'none', pv1.navbarDisplay);
     const settle1 = await waitForPageSettle(page, 'portrait');
     check('C21* @page 稳定轮询定稿 210mm × H', settle1.settled === true, JSON.stringify(settle1));
-    check('C21* 竖版总高 H ≈ 3664mm（±50mm）', settle1.settled && Math.abs(settle1.hMm - 3664) <= 50, 'hMm=' + settle1.hMm);
+    check('C21* 竖版总高 H ≈ 3314mm（±50mm）', settle1.settled && Math.abs(settle1.hMm - 3314) <= 50, 'hMm=' + settle1.hMm);
 
     // ---- C2* 预览条幂等且导出可点（#previewBar 恰好 1 个，printCalls+1）----
     {
@@ -377,8 +379,14 @@ async function main() {
     await sleep(300);
     const pcss = await page.eval(`(() => {
       const cs = getComputedStyle(document.querySelector('.skills .sec-head'));
+      const rows = [...document.querySelectorAll('.skills .skill-row')];
+      const row0 = rows[0] || null;
       return { opacity: cs.opacity, visibility: cs.visibility, transform: cs.transform,
-               skillCardsCols: getComputedStyle(document.querySelector('.skill-cards')).gridTemplateColumns,
+               skillTables: document.querySelectorAll('.skills .skill-table').length,
+               skillRows: rows.length,
+               oldSkillEls: document.querySelectorAll('.skills .skill-cards, .skills .skill-card, .skills .skill-badge').length,
+               rowBreak: row0 ? getComputedStyle(row0).breakInside : null,
+               rowCols: row0 ? getComputedStyle(row0).gridTemplateColumns : null,
                heroCols: getComputedStyle(document.querySelector('.hero-inner')).gridTemplateColumns,
                navbarDisplay: getComputedStyle(document.querySelector('.navbar')).display,
                bodyBg: getComputedStyle(document.body).backgroundColor,
@@ -387,7 +395,6 @@ async function main() {
     check('C14 print 媒体：opacity 覆盖为 1', pcss.opacity === '1', pcss.opacity);
     check('C14 print 媒体：visibility=visible', pcss.visibility === 'visible', pcss.visibility);
     check('C14 print 媒体：transform=none', pcss.transform === 'none', pcss.transform);
-    check('C15 竖版：技能卡片 2 列', pcss.skillCardsCols.trim().split(/\s+/).length === 2, pcss.skillCardsCols);
     check('C15 竖版：hero 单列', pcss.heroCols.trim().split(/\s+/).length === 1, pcss.heroCols);
     check('C15 print：导航栏隐藏', pcss.navbarDisplay === 'none', pcss.navbarDisplay);
     check('C15 竖版：body 白底 + #app 奶油底内缩', pcss.bodyBg === 'rgb(255, 255, 255)' && pcss.appBg === 'rgb(250, 245, 236)', 'body=' + pcss.bodyBg + ' app=' + pcss.appBg);
@@ -415,7 +422,7 @@ async function main() {
     const infoP = pdfInfo(Buffer.from(pdfP.data, 'base64'));
     check('C20* 竖版 PDF 恰好 1 页', infoP.pages === 1, 'pages=' + infoP.pages);
     check('C20* 竖版 PDF 纸宽 210mm（≈595.28pt，±3pt）', infoP.wPt !== null && Math.abs(infoP.wPt - 595.28) <= 3, 'wPt=' + infoP.wPt);
-    check('C20* 竖版 PDF 纸高 ≈3664mm（≈10386pt，±141.7pt）', infoP.hPt !== null && Math.abs(infoP.hPt - 3664 * MM_PT) <= 141.7, 'hPt=' + infoP.hPt);
+    check('C20* 竖版 PDF 纸高 ≈3314mm（≈9394pt，±141.7pt）', infoP.hPt !== null && Math.abs(infoP.hPt - 3314 * MM_PT) <= 141.7, 'hPt=' + infoP.hPt);
     // ---- C3* printToPDF 恰好 1 页且无工具条文本 ----
     {
       const pdfBuf = Buffer.from(pdfP.data, 'base64');
@@ -439,17 +446,31 @@ async function main() {
     check('C19* 横版纸张宽 297mm（≈1122.5px）', Math.abs(pv2.bodyW - 1122.5) <= 2, 'bodyW=' + pv2.bodyW);
     const settle2 = await waitForPageSettle(page, 'landscape');
     check('C21* @page 稳定轮询定稿 297mm × H', settle2.settled === true, JSON.stringify(settle2));
-    check('C21* 横版总高 H ≈ 2839mm（±50mm）', settle2.settled && Math.abs(settle2.hMm - 2839) <= 50, 'hMm=' + settle2.hMm);
+    check('C21* 横版总高 H ≈ 2603mm（±50mm）', settle2.settled && Math.abs(settle2.hMm - 2603) <= 50, 'hMm=' + settle2.hMm);
 
     await page.send('Emulation.setEmulatedMedia', { media: 'print' });
     await sleep(300);
-    const pcss2 = await page.eval(`(() => ({
-      skillCardsCols: getComputedStyle(document.querySelector('.skill-cards')).gridTemplateColumns,
-      heroCols: getComputedStyle(document.querySelector('.hero-inner')).gridTemplateColumns,
-      bodyBg: getComputedStyle(document.body).backgroundColor,
-      appBg: getComputedStyle(document.getElementById('app')).backgroundColor,
-    }))()`);
-    check('C15 横版：技能卡片 3 列', pcss2.skillCardsCols.trim().split(/\s+/).length === 3, pcss2.skillCardsCols);
+    const pcss2 = await page.eval(`(() => {
+      const rows = [...document.querySelectorAll('.skills .skill-row')];
+      const row0 = rows[0] || null;
+      return {
+        skillTables: document.querySelectorAll('.skills .skill-table').length,
+        skillRows: rows.length,
+        oldSkillEls: document.querySelectorAll('.skills .skill-cards, .skills .skill-card, .skills .skill-badge').length,
+        rowBreak: row0 ? getComputedStyle(row0).breakInside : null,
+        rowCols: row0 ? getComputedStyle(row0).gridTemplateColumns : null,
+        heroCols: getComputedStyle(document.querySelector('.hero-inner')).gridTemplateColumns,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        appBg: getComputedStyle(document.getElementById('app')).backgroundColor,
+      };
+    })()`);
+    /* spec C7（§9 用例 test_c7_skills_print_rows）：打印态保留整行分组表结构；
+       行 break-inside: avoid 不被分页截断；打印态无旧卡片墙元素（.skill-cards/.skill-card/.skill-badge） */
+    const c7ok = (p) => p.skillTables === 1 && p.skillRows === 9 && p.oldSkillEls === 0
+      && p.rowBreak === 'avoid' && (p.rowCols || '').trim().split(/\s+/).filter(Boolean).length === 2;
+    check('test_c7_skills_print_rows｜竖版+横版：.skill-table 1 个 / .skill-row 9 行（标签列+胶囊列 2 轨）/ break-inside avoid / 无旧卡片类',
+          c7ok(pcss) && c7ok(pcss2),
+          `竖版=${JSON.stringify({ tables: pcss.skillTables, rows: pcss.skillRows, old: pcss.oldSkillEls, brk: pcss.rowBreak, cols: pcss.rowCols })} 横版=${JSON.stringify({ tables: pcss2.skillTables, rows: pcss2.skillRows, old: pcss2.oldSkillEls, brk: pcss2.rowBreak, cols: pcss2.rowCols })}`);
     check('C15 横版：hero 双列', pcss2.heroCols.trim().split(/\s+/).length === 2, pcss2.heroCols);
     check('C15 横版：body 白底 + #app 奶油底内缩', pcss2.bodyBg === 'rgb(255, 255, 255)' && pcss2.appBg === 'rgb(250, 245, 236)', 'body=' + pcss2.bodyBg + ' app=' + pcss2.appBg);
     const coverHl = await page.eval(`(() => [...document.querySelectorAll('.cover-img')].map(i => Math.round(i.getBoundingClientRect().height)))()`);
@@ -460,7 +481,7 @@ async function main() {
     const infoL = pdfInfo(Buffer.from(pdfL.data, 'base64'));
     check('C20* 横版 PDF 恰好 1 页', infoL.pages === 1, 'pages=' + infoL.pages);
     check('C20* 横版 PDF 纸宽 297mm（≈841.89pt，±3pt）', infoL.wPt !== null && Math.abs(infoL.wPt - 841.89) <= 3, 'wPt=' + infoL.wPt);
-    check('C20* 横版 PDF 纸高 ≈2839mm（≈8048pt，±141.7pt）', infoL.hPt !== null && Math.abs(infoL.hPt - 2839 * MM_PT) <= 141.7, 'hPt=' + infoL.hPt);
+    check('C20* 横版 PDF 纸高 ≈2603mm（≈7379pt，±141.7pt）', infoL.hPt !== null && Math.abs(infoL.hPt - 2603 * MM_PT) <= 141.7, 'hPt=' + infoL.hPt);
     const clean2 = await previewState(page);
     check('C24* 导出后状态清理（类/工具条/@page 清除）', isClean(clean2), JSON.stringify(clean2));
 
@@ -469,7 +490,7 @@ async function main() {
     const pdfC = await page.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
     const infoC = pdfInfo(Buffer.from(pdfC.data, 'base64'));
     check('C23* 直接 Ctrl+P 输出 1 页长页（beforeprint 注入）', infoC.pages === 1, 'pages=' + infoC.pages);
-    check('C23* 竖版长页纸张（≈595.28 × ≈10386pt，±容差）', infoC.wPt !== null && infoC.hPt !== null && Math.abs(infoC.wPt - 595.28) <= 3 && Math.abs(infoC.hPt - 3664 * MM_PT) <= 141.7, 'wPt=' + infoC.wPt + ' hPt=' + infoC.hPt);
+    check('C23* 竖版长页纸张（≈595.28 × ≈9394pt，±容差）', infoC.wPt !== null && infoC.hPt !== null && Math.abs(infoC.wPt - 595.28) <= 3 && Math.abs(infoC.hPt - 3314 * MM_PT) <= 141.7, 'wPt=' + infoC.wPt + ' hPt=' + infoC.hPt);
     const cleanC = await previewState(page);
     check('C23* afterprint 清理（类/工具条/@page 清除）', isClean(cleanC), JSON.stringify(cleanC));
 
@@ -516,6 +537,9 @@ async function main() {
 
     // ---- 无未捕获 JS 异常 ----
     check('全程无未捕获 JS 异常', page.jsErrors.length === 0, page.jsErrors.join(' | '));
+
+    // ---- spec §9 C11：本文件全量断言通过（与 test/test.py 共同核销）----
+    check('test_c11_core_regression｜cdp-print 全量断言通过（本文件 0 失败）', failed === 0, 'failed=' + failed);
 
     console.log(results.join('\n'));
     console.log('='.repeat(56));
