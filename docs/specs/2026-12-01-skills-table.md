@@ -16,7 +16,7 @@ accept_requested_at: "2026-12-01T13:55:42+08:00"
 accepted_by: "用户（会话内发送「验收」）"
 accepted_at: "2026-12-01T13:55:42+08:00"
 accept_quote: "验收"
-accept_commit: "df14b8210fa9b68e27c6d0e3cf6566f7a2b7996d"
+accept_commit: "2b52b46305236f77d95421833855e04cdf6bdecc"
 accepted_items: "A1,A2,A3,A4,A5,A6,A7,A8"
 ---
 
