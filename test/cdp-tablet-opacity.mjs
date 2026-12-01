@@ -17,7 +17,7 @@ async function checkViewport(cdp, w, h, label) {
   await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
   await page.goto(BASE);
   const hidden = await page.eval(`(() => {
-    const sels = ['.about .sec-head','.about .bubble','.experience .sec-head','.experience .exp-item','.projects .sec-head','.projects .proj-item','.skills .sec-head','.skills .skill-card','.edu-honors .sec-head','.edu-honors .eh-card','.off-duty .sec-head','.off-duty .od-item','.footer-main > *'];
+    const sels = ['.about .sec-head','.about .bubble','.experience .sec-head','.experience .exp-item','.projects .sec-head','.projects .proj-item','.skills .sec-head','.skills .skill-row','.edu-honors .sec-head','.edu-honors .eh-card','.off-duty .sec-head','.off-duty .od-item','.footer-main > *'];
     let count = 0; const samples = [];
     sels.forEach(sel => { document.querySelectorAll(sel).forEach((el,i) => { const cs = getComputedStyle(el); if (cs.opacity === '0' || cs.visibility === 'hidden') { count++; if (samples.length < 5) samples.push({ sel: sel+'['+i+']', opacity: cs.opacity, top: Math.round(el.getBoundingClientRect().top) }); } }); });
     return { count, samples };

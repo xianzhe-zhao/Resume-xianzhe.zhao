@@ -151,13 +151,13 @@
       rowTA('荣誉（每行一条）', 'base_honors', (DATA.base.honors || []).join('\n')) +
       '</div>' +
 
-      /* —— 技能编辑（新增）—— */
+      /* —— 技能编辑—— */
       '<div class="admin-card"><h2>核心技能（分组编辑）</h2>' +
       '<div id="skillsEditor" class="skills-editor">' + renderSkillsEditor() + '</div>' +
       '<button class="mini-btn" id="addSkillGroup">+ 添加技能分组</button>' +
       '</div>' +
 
-      /* —— 工作经历编辑（新增）—— */
+      /* —— 工作经历编辑—— */
       '<div class="admin-card"><h2>工作经历</h2>' +
       '<div class="form-grid">' +
       row('公司', 'exp_company', DATA.base.experience[0].company) +
@@ -171,7 +171,7 @@
       '<button class="mini-btn" id="addExpProject">+ 添加经历段</button>' +
       '</div>' +
 
-      /* —— 教育编辑（新增）—— */
+      /* —— 教育编辑—— */
       '<div class="admin-card"><h2>教育与职业转型</h2>' +
       '<div id="educationEditor">' + renderEducationEditor() + '</div>' +
       '<button class="mini-btn" id="addEdu">+ 添加教育条目</button>' +
