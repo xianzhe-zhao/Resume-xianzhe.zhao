@@ -8,8 +8,8 @@
 //   C17* 双打印按钮统一绑定（.js-print 数量 = 2）
 //   C18* window.__coverSvg 模块加载后即可用 + 封面图 404 → SVG 占位
 //   C19* WYSIWYG 预览：纸张 210/297mm + 白边 26/16mm + 工具条 + 无页卡/分页线 + 选方向不直接打印
-//   C20* 不分页长页导出：printToPDF 恰好 1 页（竖 210×3293mm / 横 297×2512mm，±50mm）
-//   C21* 总高测量：@page 稳定轮询定稿 210/297mm × H（H≈3293/2512mm）
+//   C20* 不分页长页导出：printToPDF 恰好 1 页（竖 210×3664mm / 横 297×2839mm，±50mm）
+//   C21* 总高测量：@page 稳定轮询定稿 210/297mm × H（H≈3664/2839mm）
 //   C23* 直接 Ctrl+P 一致性：beforeprint 注入竖版长页 → 1 页，afterprint 清理
 //   C24* 预览关闭与状态清理：类/工具条/@page 清除 + 幂等
 //   C14/C15 打印媒体回归：动画残留覆盖 + 单/双列布局 + 封面定高
@@ -241,6 +241,52 @@ async function main() {
     })()`);
     check('P1 C6 修复：未滚动时下方元素无内联 opacity:0', pre.opacity !== '0' && pre.visibility !== 'hidden', JSON.stringify(pre));
 
+    // ---- C1* resize 不重初始化动画（hero-chips opacity 到达 1）----
+    // headless Chrome 默认 prefers-reduced-motion:reduce → 无动画。先强制 no-preference。
+    // 关键：用 Fetch 域拦截 Image/Font 请求使其立即失败 + 禁用缓存 → load 事件在 JS 执行后
+    // 即刻触发（不等图片下载）→ 动画刚启动（opacity 远低于 1）时触发 resize。
+    // buggy 代码 400ms 防抖 → killAnims+initAnims（gsap.from 以当前内联 opacity 为终点）→
+    // 最终 opacity < 1；fixed 代码不重建 → 动画正常完成 opacity=1。
+    {
+      await page.send('Emulation.setEmulatedMedia', { media: '', features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+      await page.send('Network.enable');
+      await page.send('Network.setCacheDisabled', { cacheDisabled: true });
+      await page.send('Fetch.enable', {
+        patterns: [{ requestStage: 'Request', resourceType: 'Image' }, { requestStage: 'Request', resourceType: 'Font' }]
+      });
+      const fetchOff = cdp.on(page.sessionId, 'Fetch.requestPaused', (params) => {
+        if (params.resourceType === 'Image' || params.resourceType === 'Font') {
+          page.send('Fetch.failRequest', { requestId: params.requestId, errorReason: 'Failed' }).catch(() => {});
+        } else {
+          page.send('Fetch.continueRequest', { requestId: params.requestId }).catch(() => {});
+        }
+      });
+      const loaded = new Promise((resolve) => {
+        const off = cdp.on(page.sessionId, 'Page.loadEventFired', () => { off(); resolve(); });
+      });
+      await page.send('Page.navigate', { url: BASE + '/ai' }).catch(() => {});
+      await Promise.race([loaded, sleep(15000)]);
+      await sleep(50); // 动画刚启动（delay 50ms），opacity 仍在中段
+      // 3 次连续 resize → 最后一次后 400ms 触发 killAnims+initAnims（仅 buggy 代码）
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+      await sleep(60);
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+      await sleep(60);
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false });
+      await sleep(5000); // 等动画完成 + 400ms 防抖触发
+      const finalOp = await page.eval(`(() => { const el = document.querySelector('.hero-chips'); if (!el) return null; const o = el.style.opacity; return o === '' ? '1' : o; })()`);
+      const fv = parseFloat(finalOp);
+      check('C1* resize 不重初始化动画（hero-chips opacity 到达 1）', fv >= 0.99, `final=${finalOp}`);
+      // 清理：关闭 Fetch 拦截 + 恢复缓存 + 重新加载（恢复封面图，不影响后续测试）
+      fetchOff();
+      await page.send('Fetch.disable').catch(() => {});
+      await page.send('Network.setCacheDisabled', { cacheDisabled: false }).catch(() => {});
+      await page.send('Network.disable').catch(() => {});
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+      await page.send('Emulation.setEmulatedMedia', { media: '' });
+      await page.goto(BASE + '/ai'); // 重新加载，恢复正常图片
+    }
+    
     // ---- C17* 双打印按钮统一绑定（2026-11-25 spec）----
     const jsPrintCount = await page.eval(`document.querySelectorAll('.js-print').length`);
     check('C17* .js-print 按钮数量 = 2（导航 + hero）', jsPrintCount === 2, 'count=' + jsPrintCount);
@@ -306,7 +352,25 @@ async function main() {
     check('C19* 预览期导航栏隐藏', pv1.navbarDisplay === 'none', pv1.navbarDisplay);
     const settle1 = await waitForPageSettle(page, 'portrait');
     check('C21* @page 稳定轮询定稿 210mm × H', settle1.settled === true, JSON.stringify(settle1));
-    check('C21* 竖版总高 H ≈ 3293mm（±50mm）', settle1.settled && Math.abs(settle1.hMm - 3293) <= 50, 'hMm=' + settle1.hMm);
+    check('C21* 竖版总高 H ≈ 3664mm（±50mm）', settle1.settled && Math.abs(settle1.hMm - 3664) <= 50, 'hMm=' + settle1.hMm);
+
+    // ---- C2* 预览条幂等且导出可点（#previewBar 恰好 1 个，printCalls+1）----
+    {
+      // 重新打开版式对话框 → 再选竖版（不关闭预览）→ 触发 openPrintPreview 第二次
+      await page.eval(`document.getElementById('printBtn').click()`);
+      await sleep(200);
+      await page.eval(`document.querySelector('.pd-opt[data-orient="portrait"]').click()`);
+      await sleep(300);
+      const barCount = await page.eval(`document.querySelectorAll('#previewBar').length`);
+      const exportCount = await page.eval(`document.querySelectorAll('[id="pvExport"]').length`);
+      await page.eval(`window.__printCalls = [];`);
+      await page.eval(`(() => { const btns = document.querySelectorAll('[id="pvExport"]'); const b = btns[btns.length - 1]; if (b) { b.click(); return 'clicked'; } return 'no-btn'; })()`);
+      await sleep(200);
+      const pc2 = await page.eval(`window.__printCalls`);
+      check('C2* 预览条幂等且导出可点（#previewBar 恰好 1 个，printCalls+1）',
+            barCount === 1 && exportCount <= 1 && pc2.length === 1,
+            `bars=${barCount} exports=${exportCount} printCalls=${pc2.length}`);
+    }
 
     // ---- C14/C15/C19*/C20* 打印媒体回归（竖版）----
     await page.send('Emulation.setEmulatedMedia', { media: 'print' });
@@ -328,7 +392,7 @@ async function main() {
     check('C15 print：导航栏隐藏', pcss.navbarDisplay === 'none', pcss.navbarDisplay);
     check('C15 竖版：body 白底 + #app 奶油底内缩', pcss.bodyBg === 'rgb(255, 255, 255)' && pcss.appBg === 'rgb(250, 245, 236)', 'body=' + pcss.bodyBg + ' app=' + pcss.appBg);
     const coverHp = await page.eval(`(() => [...document.querySelectorAll('.cover-img')].map(i => Math.round(i.getBoundingClientRect().height)))()`);
-    check('C19* 竖版：11 张封面图定高 240px', coverHp.length === 11 && coverHp.every(h => Math.abs(h - 240) <= 1), JSON.stringify(coverHp));
+    check('C19* 竖版：12 张封面图定高 240px', coverHp.length === 12 && coverHp.every(h => Math.abs(h - 240) <= 1), JSON.stringify(coverHp));
     const pbreaks = await page.eval(`(() => ({
       footer: getComputedStyle(document.querySelector('.footer')).breakInside,
       secHeadOk: [...document.querySelectorAll('.sec-head-wrap')].every(w => getComputedStyle(w).breakAfter === 'avoid'),
@@ -351,7 +415,16 @@ async function main() {
     const infoP = pdfInfo(Buffer.from(pdfP.data, 'base64'));
     check('C20* 竖版 PDF 恰好 1 页', infoP.pages === 1, 'pages=' + infoP.pages);
     check('C20* 竖版 PDF 纸宽 210mm（≈595.28pt，±3pt）', infoP.wPt !== null && Math.abs(infoP.wPt - 595.28) <= 3, 'wPt=' + infoP.wPt);
-    check('C20* 竖版 PDF 纸高 ≈3293mm（≈9334.6pt，±141.7pt）', infoP.hPt !== null && Math.abs(infoP.hPt - 3293 * MM_PT) <= 141.7, 'hPt=' + infoP.hPt);
+    check('C20* 竖版 PDF 纸高 ≈3664mm（≈10386pt，±141.7pt）', infoP.hPt !== null && Math.abs(infoP.hPt - 3664 * MM_PT) <= 141.7, 'hPt=' + infoP.hPt);
+    // ---- C3* printToPDF 恰好 1 页且无工具条文本 ----
+    {
+      const pdfBuf = Buffer.from(pdfP.data, 'base64');
+      const pdfUtf8 = pdfBuf.toString('utf8');
+      const pdfUtf16 = pdfBuf.toString('utf16le');
+      const hasToolbar = ['打印预览', '关闭预览', '所见即所得'].some(t => pdfUtf8.includes(t) || pdfUtf16.includes(t));
+      check('C3* printToPDF 恰好 1 页且无工具条文本', infoP.pages === 1 && !hasToolbar,
+            `pages=${infoP.pages} toolbar=${hasToolbar}`);
+    }
     const clean1 = await previewState(page);
     check('C24* 导出后状态清理（类/工具条/@page 清除）', isClean(clean1), JSON.stringify(clean1));
     // ============ 横版流程（C19*/C20*/C21*/C24*）============
@@ -366,7 +439,7 @@ async function main() {
     check('C19* 横版纸张宽 297mm（≈1122.5px）', Math.abs(pv2.bodyW - 1122.5) <= 2, 'bodyW=' + pv2.bodyW);
     const settle2 = await waitForPageSettle(page, 'landscape');
     check('C21* @page 稳定轮询定稿 297mm × H', settle2.settled === true, JSON.stringify(settle2));
-    check('C21* 横版总高 H ≈ 2512mm（±50mm）', settle2.settled && Math.abs(settle2.hMm - 2512) <= 50, 'hMm=' + settle2.hMm);
+    check('C21* 横版总高 H ≈ 2839mm（±50mm）', settle2.settled && Math.abs(settle2.hMm - 2839) <= 50, 'hMm=' + settle2.hMm);
 
     await page.send('Emulation.setEmulatedMedia', { media: 'print' });
     await sleep(300);
@@ -380,14 +453,14 @@ async function main() {
     check('C15 横版：hero 双列', pcss2.heroCols.trim().split(/\s+/).length === 2, pcss2.heroCols);
     check('C15 横版：body 白底 + #app 奶油底内缩', pcss2.bodyBg === 'rgb(255, 255, 255)' && pcss2.appBg === 'rgb(250, 245, 236)', 'body=' + pcss2.bodyBg + ' app=' + pcss2.appBg);
     const coverHl = await page.eval(`(() => [...document.querySelectorAll('.cover-img')].map(i => Math.round(i.getBoundingClientRect().height)))()`);
-    check('C19* 横版：11 张封面图高度 ≤ 460px（无截断）', coverHl.length === 11 && coverHl.every(h => h <= 460), JSON.stringify(coverHl));
+    check('C19* 横版：12 张封面图高度 ≤ 460px（无截断）', coverHl.length === 12 && coverHl.every(h => h <= 460), JSON.stringify(coverHl));
     await page.send('Emulation.setEmulatedMedia', { media: '' });
 
     const pdfL = await page.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
     const infoL = pdfInfo(Buffer.from(pdfL.data, 'base64'));
     check('C20* 横版 PDF 恰好 1 页', infoL.pages === 1, 'pages=' + infoL.pages);
     check('C20* 横版 PDF 纸宽 297mm（≈841.89pt，±3pt）', infoL.wPt !== null && Math.abs(infoL.wPt - 841.89) <= 3, 'wPt=' + infoL.wPt);
-    check('C20* 横版 PDF 纸高 ≈2512mm（≈7120.6pt，±141.7pt）', infoL.hPt !== null && Math.abs(infoL.hPt - 2512 * MM_PT) <= 141.7, 'hPt=' + infoL.hPt);
+    check('C20* 横版 PDF 纸高 ≈2839mm（≈8048pt，±141.7pt）', infoL.hPt !== null && Math.abs(infoL.hPt - 2839 * MM_PT) <= 141.7, 'hPt=' + infoL.hPt);
     const clean2 = await previewState(page);
     check('C24* 导出后状态清理（类/工具条/@page 清除）', isClean(clean2), JSON.stringify(clean2));
 
@@ -396,7 +469,7 @@ async function main() {
     const pdfC = await page.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });
     const infoC = pdfInfo(Buffer.from(pdfC.data, 'base64'));
     check('C23* 直接 Ctrl+P 输出 1 页长页（beforeprint 注入）', infoC.pages === 1, 'pages=' + infoC.pages);
-    check('C23* 竖版长页纸张（≈595.28 × ≈9334.6pt，±容差）', infoC.wPt !== null && infoC.hPt !== null && Math.abs(infoC.wPt - 595.28) <= 3 && Math.abs(infoC.hPt - 3293 * MM_PT) <= 141.7, 'wPt=' + infoC.wPt + ' hPt=' + infoC.hPt);
+    check('C23* 竖版长页纸张（≈595.28 × ≈10386pt，±容差）', infoC.wPt !== null && infoC.hPt !== null && Math.abs(infoC.wPt - 595.28) <= 3 && Math.abs(infoC.hPt - 3664 * MM_PT) <= 141.7, 'wPt=' + infoC.wPt + ' hPt=' + infoC.hPt);
     const cleanC = await previewState(page);
     check('C23* afterprint 清理（类/工具条/@page 清除）', isClean(cleanC), JSON.stringify(cleanC));
 

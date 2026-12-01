@@ -1,5 +1,18 @@
 # 更新日志
 
+## [1.9.3] - 2026-12-01
+
+### 首访冻结 + 导出 PDF 无响应 + 预览样式丢失修复（spec：`docs/specs/2026-11-30-fix-hero-freeze-print-export.md` rev 2）
+
+- **C1** 修首访冻结：删除 resize 400ms 防抖中的 killAnims+initAnims 调用（gsap.from 以当前内联 opacity 为终点导致冻结中段），保留断点跨越 #app opacity 淡变
+- **C2** 修导出无响应：openPrintPreview 幂等化（建条前移除旧 #previewBar）+ 事件绑定改用条内引用 bar.querySelector（防同 id 多元素只绑第一个）
+- **C3** 修预览样式丢失：逐字恢复 v1.9.1（a69a760）style.css 尾部 L319-511（C19 打印优化 + 打印宽度钉死 10mm/4mm + pv-long 预览块），PDF 回到 1 页
+- **C4** 全量回归 PASS：test.py 283/283 + cdp-print.mjs 64/64，零依赖不变
+
+**测试**：283/283 PASS（test.py）+ 64/64 PASS（cdp-print.mjs），check_spec.py --stage verify PASS
+**影响面**：/ai 页面（首访动画/预览/导出/Ctrl+P），/admin 不受影响
+**回滚**：git revert 本次提交
+
 ## [1.9.2] - 2026-11-30
 
 ### Admin 视觉统一 + DESIGN.md 纳入 hub（spec：`docs/specs/2026-11-30-admin-unify-style.md` rev 1）
