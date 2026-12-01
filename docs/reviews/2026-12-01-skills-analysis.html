@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>技能区改造 决策树 — 方案分析产出物</title>
+<style>
+body{font-family:-apple-system,'Segoe UI','PingFang SC',sans-serif;max-width:960px;margin:40px auto;padding:0 24px;color:#2a2a2a;line-height:1.7}
+h1{font-size:20px;border-bottom:2px solid #888;padding-bottom:8px}
+h2{font-size:16px;margin-top:28px}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th,td{border:1px solid #ccc;padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+th{background:#f4efe6}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}
+.rec{background:#2a2a2a;color:#fff}
+.opt{background:#eee}
+.drop{background:#f7d8d8;color:#888}
+small{color:#888}
+</style>
+</head>
+<body>
+<h1>方案分析决策树 — 简历技能区改造</h1>
+<p>spec：<code>docs/specs/2026-12-01-skills-table.md</code> ｜ 产出日期 2026-12-01 ｜ 演示页：<code>docs/specs/2026-12-01-skills-table/preview.html</code></p>
+
+<h2>D1 排版形态：选项 B（用户确认 02）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">01 胶囊分组卡</span></td><td>3 列卡片 + 分组图标 + 胶囊</td><td>❌ 放弃：卡片高度参差，底部留白</td></tr>
+<tr><td><span class="tag rec">02 整行分组表</span></td><td>单卡 9 行，左分组名右胶囊</td><td>✅ 推荐 → 用户选定 02</td></tr>
+<tr><td><span class="tag opt">03 主次分层卡</span></td><td>前 4 项主标签 + 其余小字</td><td>❌ 放弃：压低次要技能可见度</td></tr>
+<tr><td><span class="tag opt">04 编辑目录风</span></td><td>编号 + 分组名 + 点分隔技能串</td><td>❌ 放弃：无视觉锚点，扫读弱</td></tr>
+<tr><td><span class="tag opt">05 深墨重点卡</span></td><td>AI 三组反白</td><td>❌ 放弃：打印需另做浅色适配，深块与浅页割裂</td></tr>
+<tr><td><span class="tag opt">06 双列行式清单</span></td><td>卡片内两列固定行高</td><td>❌ 放弃：卡片底部仍有空白</td></tr>
+<tr><td><span class="tag opt">07 色带分组</span></td><td>每组一条通栏色带</td><td>❌ 放弃：9 条色带偏长</td></tr>
+<tr><td><span class="tag opt">08 技能栈分层</span></td><td>五层叙事 + 左侧导轨</td><td>❌ 放弃：分层由主脑拟，需额外确认语义</td></tr>
+<tr><td><span class="tag opt">09 极简索引</span></td><td>无卡片无图标纯排版</td><td>❌ 放弃：与简历其他区块的卡片语言不一致</td></tr>
+<tr><td><span class="tag opt">10 砖块拼贴</span></td><td>大小块混排</td><td>❌ 放弃：块大小需人工分配权重</td></tr>
+</table>
+
+<h2>D2 图标策略：分组级图标（9 个）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">逐项图标</span></td><td>补齐 24 个缺失 SVG，共 54 个</td><td>❌ 放弃：抽象技能无公认图标，语义易错</td></tr>
+<tr><td><span class="tag rec">分组级图标</span></td><td>9 个分组各一个图标，技能改胶囊</td><td>✅ 推荐：图标数从 54 降到 9，消除 44% 气泡兜底</td></tr>
+<tr><td><span class="tag drop">无图标</span></td><td>纯文字行表</td><td>❌ 放弃：分组辨识度下降</td></tr>
+</table>
+
+<h2>D3 长标签治理：拆短名</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">保留全文</span></td><td>「PostgreSQL（pgvector 向量检索、索引与慢查询调优）」</td><td>❌ 放弃：30 字胶囊独占一行，破坏节奏</td></tr>
+<tr><td><span class="tag opt">截断省略</span></td><td>单行省略 + title 悬浮</td><td>❌ 放弃：打印看不到全名</td></tr>
+<tr><td><span class="tag rec">拆短名</span></td><td>数据改 PostgreSQL / 通义千问 / BGE / LB + Nginx + WAS</td><td>✅ 推荐：细节已在经历段落，无信息丢失</td></tr>
+</table>
+
+<h2>D4 计数文案：数据实时计算</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">硬编码更新</span></td><td>把「7 个方向 · 28 项技能」改成 9/54</td><td>❌ 放弃：下次改数据仍会过期</td></tr>
+<tr><td><span class="tag rec">实时计算</span></td><td>按非空分组数与技能总数生成文案</td><td>✅ 推荐</td></tr>
+</table>
+
+<h2>D5 动效：行入场 + 胶囊 hover</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">保留 yoyo 漂浮</span></td><td>逐项图标上下漂浮</td><td>❌ 放弃：图标已移除，动画无载体</td></tr>
+<tr><td><span class="tag rec">行入场 + hover</span></td><td>行 stagger 入场 + 胶囊底色变化</td><td>✅ 推荐：保留动效语言，不喧哗</td></tr>
+</table>
+
+<h2>最危险假设与验证方式</h2>
+<ol>
+<li><b>假设</b>：app.js 的明文文件与 app.js.gz 一致。<b>验证</b>：解压 gz 比对；实测明文 57348 字节、gz 解压 68540 字节，明文是陈旧副本，部署真源为 gz。结论：改动只认 gz，明文为运行时解包产物。</li>
+<li><b>假设</b>：技能区改造不会影响打印版式。<b>验证</b>：现有打印样式含 6 处 .skill-cards 网格规则与 .skill-badge 压缩规则，需同步替换；用 cdp-print.mjs 复测竖版/横版。</li>
+<li><b>假设</b>：测试断言可安全更新为新结构。<b>验证</b>：test.py 中 12 处技能相关断言逐条对照新契约改写，全量 283 项保持通过。</li>
+</ol>
+<small>本文件为 spec 附件（方案分析产出物），不进 src/、不被构建、不进产物。</small>
+</body>
+</html>
