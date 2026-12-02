@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动画方案演示 · 赵先哲简历 v1.11.0</title>
+<style>
+:root{
+  --bg:#faf5ec; --bg-soft:#f1e7d3; --surface:#fffdf8;
+  --ink:#3d3529; --muted:#6b5d49;
+  --accent:#e08a3c; --accent-deep:#c26e24; --accent-ink:#9a5518; --accent-soft:#f7e7cd;
+  --font:'Jost','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header.top{padding:64px 0 28px;border-bottom:1px solid var(--accent-soft)}
+header.top h1{font-size:34px;font-weight:700;color:var(--accent-ink);letter-spacing:-.01em}
+header.top .sub{color:var(--muted);font-size:15px;margin-top:8px}
+.diag{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px;padding:22px 26px;margin:24px 0 8px}
+.diag h2{font-size:16px;color:var(--accent-ink);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.diag h2:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.diag ul{list-style:none}
+.diag li{padding:7px 0 7px 22px;position:relative;color:var(--ink);font-size:14.5px}
+.diag li:before{content:'▸';position:absolute;left:0;color:var(--accent);font-size:13px;top:7px}
+.diag li b{color:var(--accent-ink)}
+.brand{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sw i{width:46px;height:46px;border-radius:12px;border:1.5px solid rgba(0,0,0,.06);display:block}
+.sw small{font-size:10.5px;color:var(--muted);font-family:monospace}
+.controls{position:sticky;top:0;z-index:20;background:rgba(250,245,236,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--accent-soft);padding:14px 0;margin:18px 0 26px}
+.controls .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font-family:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:9px 18px;border:1.5px solid var(--accent);cursor:pointer;transition:all .2s}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--accent-ink)}
+.btn:hover{transform:translateY(-1px)}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.hint{font-size:12.5px;color:var(--muted);margin-left:auto}
+.scheme{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:22px;padding:26px 28px;margin-bottom:22px;scroll-margin-top:80px}
+.scheme .hd{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.scheme .num{font-size:30px;font-weight:700;color:var(--accent);line-height:1}
+.scheme h3{font-size:21px;font-weight:700;color:var(--accent-ink)}
+.scheme .concept{color:var(--muted);font-size:14.5px;margin:6px 0 14px;max-width:760px}
+.tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.tag{font-size:11.5px;font-weight:600;padding:4px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink)}
+.tag.tech{background:var(--bg-soft);color:var(--muted)}
+.stage{position:relative;background:linear-gradient(180deg,var(--bg) 0%,var(--bg-soft) 100%);border-radius:16px;padding:30px 28px;min-height:230px;overflow:hidden;border:1px dashed var(--accent-soft)}
+.sample{position:relative;z-index:2}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.sec-head .num{font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px}
+.sec-head h3{font-size:19px;font-weight:700;color:var(--accent-ink)}
+.skill-row{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--accent-soft)}
+.skill-row:last-child{border-bottom:none}
+.skill-row .ico{width:44px;height:44px;border-radius:13px;background:var(--surface);border:1.5px solid var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:21px}
+.sr-body h4{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:5px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chips span{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--accent-soft);padding:3px 10px;border-radius:999px}
+.foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.replay{font-family:inherit;font-size:13.5px;font-weight:600;border-radius:999px;padding:7px 16px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+.pc{font-size:13px;color:var(--muted)}
+.pc b{color:var(--accent-ink)}
+.pros{font-size:13px;color:var(--muted);margin-top:10px}
+.pros .bad{color:#b56b1a}
+/* ---- 各方案初态（base hidden）---- */
+.a{}
+.s1 .a{opacity:0;transform:translateY(24px)}
+.s2 .a{opacity:0;transform:translateY(28px)}
+.s3 .a{clip-path:inset(0 0 100% 0)}
+.s4 .a{clip-path:inset(0 100% 0 0)}
+.s5 .a{opacity:0;transform:scale(1.06);filter:blur(8px)}
+.s9 .a{opacity:0;transform:translateY(18px) scale(.985)}
+.s12 .a{opacity:0;transform:perspective(800px) rotateX(14deg) translateY(22px);transform-origin:top center}
+/* 字行 */
+.s6 .lc{display:inline-block;transform:translateY(110%)}
+.s6 .li{display:inline-block;overflow:hidden;line-height:1.2;vertical-align:baseline}
+.s6 .skill-row{opacity:0;transform:translateY(20px)}
+.s6 h3.split{display:flex;flex-wrap:wrap}
+/* 墨晕 */
+.s7 .glow{position:absolute;top:0;left:0;width:60%;height:100%;transform:translateX(-120%);opacity:0;background:radial-gradient(circle at center,rgba(224,138,60,.45),rgba(224,138,60,0) 70%);z-index:1;pointer-events:none}
+.s7 .a{opacity:0}
+/* 磁吸 scrub */
+.s8 .a{opacity:0;transform:translateY(36px)}
+.scrub-lbl{display:block;font-size:12.5px;color:var(--muted);margin:18px 0 6px;text-align:center}
+.scrub{width:100%;accent-color:var(--accent);height:6px}
+/* 极简 */
+.s10 .stage{transition:opacity .4s ease}
+/* 序章 骨架 */
+.s11 .skel{position:absolute;inset:0;padding:30px 28px;z-index:3}
+.sk-line{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--accent-soft) 25%,var(--bg-soft) 50%,var(--accent-soft) 75%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.sk-line.w60{width:60%;margin-bottom:18px}
+.sk-row{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;padding:11px 0}
+.sk-row:before{content:'';width:44px;height:44px;border-radius:13px;background:var(--accent-soft)}
+.sk-row:after{content:'';height:34px;border-radius:8px;background:linear-gradient(90deg,var(--accent-soft) 25%,var(--bg-soft) 50%,var(--accent-soft) 75%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* 呼吸循环 */
+.s9 .skill-row:first-child .ico{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+/* 减弱动效 / 打印模拟 覆盖 */
+.reduce .a,.reduce .s6 .lc,.reduce .s6 .skill-row,.reduce .s7 .a,.reduce .s8 .a{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}
+.reduce .s9 .skill-row:first-child .ico{animation:none!important}
+.print-sim .a,.print-sim .s6 .lc,.print-sim .s6 .skill-row,.print-sim .s7 .a,.print-sim .s8 .a{opacity:1!important;transform:none!important;clip-path:none!important;filter:none!important}
+.print-sim .stage{outline:2px solid var(--accent);outline-offset:-2px}
+.print-sim .stage:before{content:'PDF 导出视图：全部内容强制可见';position:absolute;top:8px;right:12px;font-size:11px;color:var(--accent-ink);background:var(--accent-soft);padding:3px 9px;border-radius:999px;z-index:9}
+.print-sim .glow,.print-sim .skel{display:none!important}
+footer.bot{padding:40px 0 80px;text-align:center;color:var(--muted);font-size:14px}
+footer.bot .rec{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px;padding:24px;text-align:left;margin-bottom:22px}
+footer.bot .rec h2{color:var(--accent-ink);font-size:17px;margin-bottom:10px}
+footer.bot .rec p{font-size:14px;color:var(--ink);margin:6px 0}
+@media(max-width:720px){.scheme{padding:20px}.stage{padding:22px 16px}.skill-row{grid-template-columns:40px 1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<h1>页面加载与滚动动画 · 方案演示</h1>
+<p class="sub">赵先哲简历 v1.11.0 · 12 套候选方案 · 单文件离线可开 · 暖色 8 区品牌一致</p>
+<div class="diag">
+<h2>诊断：为什么会闪、为什么"若隐若现"没用</h2>
+<ul>
+<li><b>闪烁根因</b>：现有 section 入场用 <code>immediateRender:false</code>——元素先按 CSS 默认<b>可见</b>绘制，等 ScrollTrigger 触发时才"啪"地置 <code>opacity:0</code> 再淡入。看到的序列是 <b>可见 → 瞬变消失 → 淡入</b>＝闪烁。<b>"关于我""技能档案"</b>紧挨首屏，加载即过触发线 <code>top 82%</code>，故最明显。</li>
+<li><b>滚动显现无效根因</b>：触发线 <code>top 82%</code>（仅露出 18% 就触发）＋ <code>once:true</code> ＋ 位移仅 24px / 0.55s。等你滚到焦点位置，动画早就播完了，感知不到。</li>
+<li><b>PDF 安全（已具备）</b>：<code>@media print</code> 已强制 <code>*{opacity:1!important;visibility:visible!important;transform:none!important}</code>。新方案保留此覆盖，并加 <code>beforeprint</code> 把进行中的动画补完，导出前全部可见。</li>
+</ul>
+</div>
+<div class="brand" id="brand"></div>
+</div>
+</header>
+<div class="controls"><div class="wrap"><div class="row">
+<button class="btn primary" id="replayAll">▶ 重播全部</button>
+<label class="toggle"><input type="checkbox" id="reduce"> 减弱动效（模拟 prefers-reduced-motion）</label>
+<button class="btn ghost" id="printSim">⎙ 模拟 PDF 导出</button>
+<span class="hint">每套方案滚入视口自动播放一次 · 点"重播"再看</span>
+</div></div></div>
+<main class="wrap" id="schemes"></main>
+<footer class="bot"><div class="wrap">
+<div class="rec">
+<h2>我的推荐（仅供参考，最终你定）</h2>
+<p>· <b>基础打底</b>：「晨光」或「叠浪」——CSS 先设初态消除闪烁，IntersectionObserver 触发，稳健且 PDF 友好。</p>
+<p>· <b>首屏附近区块</b>（关于我／技能档案）：用「极简」或把触发线下调到 <code>top 65%</code>，避免一进来就闪。</p>
+<p>· <b>想要明显的"若隐若现"随滚动</b>：用「磁吸」scrub（仅用在 hero 或大区块，不宜满页）。</p>
+<p>· <b>PDF</b>：统一加 <code>window.onbeforeprint</code> 补完所有动画，配合现有 <code>@media print</code> 覆盖。</p>
+</div>
+<p>下一步：你选定方向（可组合，例如"叠浪打底 + 技能档案用磁吸"）后，我据此写正式 spec（含 C 条款与验收标准），你发"签约"我才编码。</p>
+</div></footer>
+<script>
+var BRAND=[['--bg','#faf5ec'],['--bg-soft','#f1e7d3'],['--surface','#fffdf8'],['--ink','#3d3529'],['--muted','#6b5d49'],['--accent','#e08a3c'],['--accent-deep','#c26e24'],['--accent-ink','#9a5518']];
+var bh=document.getElementById('brand');
+BRAND.forEach(function(b){bh.innerHTML+='<div class="sw"><i style="background:'+b[1]+'"></i><small>'+b[0]+'</small></div>';});
+
+var META=[
+{n:1,name:'晨光',tech:'CSS+IO',concept:'元素初态在 CSS 里就设为透明下移，IntersectionObserver 进入视口即过渡到可见。初态由 CSS 决定，不存在"先可见再藏"的闪烁。',fix:['无闪烁','滚动有效','PDF安全'],pros:'最稳，零闪烁，JS 失败也能由 CSS 兜底渐显',cons:'动感较克制'},
+{n:2,name:'叠浪',tech:'CSS+IO',concept:'在"晨光"基础上按索引加 stagger 延迟，标题先行、技能行依次掀起，像波浪级联。',fix:['无闪烁','滚动有效','PDF安全'],pros:'有节奏感，最适合技能档案这种列表',cons:'行数多时末尾等待稍久'},
+{n:3,name:'幕升',tech:'CSS+IO',concept:'用 clip-path 从下往上揭开（inset 底部 100%→0），像幕布升起露出内容，无 opacity 闪烁。',fix:['无闪烁','强感知','PDF安全'],pros:'揭示感强，不依赖 opacity',cons:'clip-path 老旧安卓需降级'},
+{n:4,name:'揭幕',tech:'CSS+IO',concept:'clip-path 从左往右擦拭揭开（inset 右侧 100%→0），方向性强，"随滚动画出"的感觉明显。',fix:['无闪烁','强感知','PDF安全'],pros:'方向感强，适合标题/卡片',cons:'同样依赖 clip-path'},
+{n:5,name:'聚焦',tech:'CSS+IO',concept:'起始 scale(1.06)+blur(8px)+透明，结束时归位去模糊。镜头"对焦拉回"的电影感。',fix:['无闪烁','高级感','PDF安全'],pros:'质感最高，像产品发布会',cons:'blur 在低端机有开销，需降级'},
+{n:6,name:'字行',tech:'CSS+IO',concept:'标题逐字从遮罩下方升起（每字 overflow:hidden 包裹），正文行再淡入。杂志/获奖站的招牌手法。',fix:['无闪烁','精致','PDF安全'],pros:'标题最有戏，专业感强',cons:'中文逐字拆分需注意换行'},
+{n:7,name:'墨晕',tech:'CSS+IO',concept:'一道暖琥珀径向高光从左扫到右掠过区块，内容在高光经过时淡入。与品牌色 #e08a3c 呼应。',fix:['无闪烁','品牌感','PDF安全'],pros:'最贴暖色品牌，有温度',cons:'装饰性强，宜少量点缀'},
+{n:8,name:'磁吸',tech:'GSAP scrub',concept:'动画进度直接绑定滚动位置（scrub），滚多少显多少，回滚即回隐。真正"若隐若现随滚动"。',fix:['无闪烁','最强滚动感','PDF安全'],pros:'滚动绑定最直观，回应你的诉求',cons:'满页用会累，建议只给 hero/大区块'},
+{n:9,name:'呼吸',tech:'CSS+IO',concept:'入场为柔和漂移＋轻微回弹，图标持续微缩放呼吸（scale 1↔1.08），让页面"活着"但不喧宾夺主。',fix:['无闪烁','有生命感','PDF安全'],pros:'安静却有生气',cons:'呼吸循环要注意打印时关掉'},
+{n:10,name:'极简',tech:'CSS',concept:'干脆去掉逐项滚动显现，只在首屏整体淡入 0.4s，其余内容直接呈现。回应你说"不如不要效果"。',fix:['零闪烁','最快','PDF安全'],pros:'最诚实最快，零伪效果',cons:'几乎没有"动效"可言'},
+{n:11,name:'序章',tech:'JS',concept:'先用骨架屏 shimmer 占位，内容就绪后交叉淡入。把"加载闪一下"换成"明确的加载态"，更像正经应用。',fix:['消除闪烁','加载态明确','PDF安全'],pros:'根治加载闪烁观感',cons:'多一层状态，需控制时长'},
+{n:12,name:'纸翻',tech:'CSS+IO',concept:'卡片以 perspective rotateX(14°) 倾斜落下再摊平，像纸张落到桌面上。契合"纸质简历"隐喻。',fix:['无闪烁','触感','PDF安全'],pros:'温暖有触感，贴简历主题',cons:'3D 在低端机降级为平面'}
+];
+
+var ROWS=[['⚛','前端开发',['React','TypeScript','Vite']],['⚙','后端工程',['Node.js','Python','Firebase']],['🤖','AI 应用',['LLM 编排','RAG','Agent']]];
+function sampleHtml(){
+  var s='<div class="sample"><div class="sec-head a"><span class="num">03</span><h3>技能档案</h3></div>';
+  ROWS.forEach(function(r){s+='<div class="skill-row a"><div class="ico">'+r[0]+'</div><div class="sr-body"><h4>'+r[1]+'</h4><div class="chips">'+r[2].map(function(c){return '<span>'+c+'</span>';}).join('')+'</div></div></div>';});
+  return s+'</div>';
+}
+
+var STD={
+1:{kf:[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],dur:600,ease:'cubic-bezier(.22,1,.36,1)',stag:0},
+2:{kf:[{opacity:0,transform:'translateY(28px)'},{opacity:1,transform:'none'}],dur:650,ease:'cubic-bezier(.16,1,.3,1)',stag:80},
+3:{kf:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}],dur:700,ease:'cubic-bezier(.22,1,.36,1)',stag:60},
+4:{kf:[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],dur:750,ease:'cubic-bezier(.22,1,.36,1)',stag:70},
+5:{kf:[{opacity:0,transform:'scale(1.06)',filter:'blur(8px)'},{opacity:1,transform:'scale(1)',filter:'blur(0)'}],dur:700,ease:'cubic-bezier(.16,1,.3,1)',stag:90},
+9:{kf:[{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'none'}],dur:850,ease:'cubic-bezier(.34,1.4,.5,1)',stag:90},
+12:{kf:[{opacity:0,transform:'perspective(800px) rotateX(14deg) translateY(22px)'},{opacity:1,transform:'perspective(800px) rotateX(0) translateY(0)'}],dur:800,ease:'cubic-bezier(.22,1,.36,1)',stag:80}
+};
+
+function itemsOf(stage){return [stage.querySelector('.sec-head')].concat(Array.prototype.slice.call(stage.querySelectorAll('.skill-row')));}
+function cancelAll(els){els.forEach(function(el){el.getAnimations().forEach(function(a){a.cancel();});});}
+
+function playStd(stage,cfg){
+  var it=itemsOf(stage);cancelAll(it);
+  it.forEach(function(el,i){el.animate(cfg.kf,{duration:cfg.dur,easing:cfg.ease,delay:Math.round(i*cfg.stag),fill:'both'});});
+}
+function play6(stage){
+  var cs=Array.prototype.slice.call(stage.querySelectorAll('.lc'));var rs=Array.prototype.slice.call(stage.querySelectorAll('.skill-row'));
+  cs.forEach(function(c,i){c.getAnimations().forEach(function(a){a.cancel();});c.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],{duration:600,easing:'cubic-bezier(.22,1,.36,1)',delay:i*45,fill:'both'});});
+  rs.forEach(function(r,i){r.getAnimations().forEach(function(a){a.cancel();});r.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'none'}],{duration:600,easing:'cubic-bezier(.22,1,.36,1)',delay:200+i*70,fill:'both'});});
+}
+function play7(stage){
+  var g=stage.querySelector('.glow');var it=itemsOf(stage);
+  g.getAnimations().forEach(function(a){a.cancel();});
+  g.animate([{transform:'translateX(-120%)',opacity:0},{transform:'translateX(0)',opacity:.6,offset:.5},{transform:'translateX(120%)',opacity:0}],{duration:1000,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'});
+  cancelAll(it);it.forEach(function(el,i){el.animate([{opacity:0},{opacity:1}],{duration:600,delay:350+i*70,fill:'both'});});
+}
+function scrub(stage,p){
+  var it=itemsOf(stage);
+  it.forEach(function(el,i){var lp=Math.max(0,Math.min(1,(p-i*0.18)*1.4));el.style.opacity=lp;el.style.transform='translateY('+((1-lp)*36)+'px)';});
+}
+function play8(stage){
+  var sl=stage.querySelector('.scrub');if(!sl)return;
+  sl.value=0;scrub(stage,0);
+  if(document.body.classList.contains('reduce')){scrub(stage,1);return;}
+  var start=null;var dur=1300;
+  function step(ts){if(!start)start=ts;var p=Math.min((ts-start)/dur,1);sl.value=Math.round(p*1000);scrub(stage,p);if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+function play10(stage){
+  stage.getAnimations().forEach(function(a){a.cancel();});
+  stage.animate([{opacity:0},{opacity:1}],{duration:400,easing:'ease-out',fill:'both'});
+}
+function play11(stage){
+  var sk=stage.querySelector('.skel'),re=stage.querySelector('.sample');
+  sk.style.display='block';sk.style.opacity=1;re.style.opacity=0;
+  if(document.body.classList.contains('reduce')){sk.style.display='none';re.style.opacity=1;return;}
+  setTimeout(function(){
+    sk.animate([{opacity:1},{opacity:0}],{duration:400,fill:'both',onfinish:function(){sk.style.display='none';}});
+    re.animate([{opacity:0},{opacity:1}],{duration:400,fill:'both'});
+  },900);
+}
+
+function play(n,stage){
+  if(document.body.classList.contains('reduce')){
+    if(n===10){stage.style.opacity=1;} if(n===11){var sk=stage.querySelector('.skel'),re=stage.querySelector('.sample');if(sk)sk.style.display='none';if(re)re.style.opacity=1;}
+    return;
+  }
+  try{
+    if(n===6)return play6(stage);
+    if(n===7)return play7(stage);
+    if(n===8)return play8(stage);
+    if(n===10)return play10(stage);
+    if(n===11)return play11(stage);
+    var cfg=STD[n];if(cfg)playStd(stage,cfg);
+  }catch(e){}
+}
+
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var art=e.target.closest('.scheme');play(+art.dataset.scheme,e.target);io.unobserve(e.target);}});},{threshold:.25});
+
+var sc=document.getElementById('schemes');
+META.forEach(function(m){
+  var art=document.createElement('article');art.className='scheme s'+m.n;art.dataset.scheme=m.n;
+  var tags=m.fix.map(function(f){return '<span class="tag">'+f+'</span>';}).join('')+'<span class="tag tech">'+m.tech+'</span>';
+  art.innerHTML='<div class="hd"><span class="num">'+(m.n<10?'0':'')+m.n+'</span><h3>'+m.name+'</h3></div>'
+    +'<p class="concept">'+m.concept+'</p><div class="tags">'+tags+'</div>'
+    +'<div class="stage"></div>'
+    +'<div class="foot"><button class="replay">▶ 重播</button><span class="pc">优点：<b>'+m.pros+'</b> · 取舍：<b>'+m.cons+'</b></span></div>';
+  sc.appendChild(art);
+  var stage=art.querySelector('.stage');
+  stage.innerHTML=sampleHtml();
+  if(m.n===6){var h=stage.querySelector('h3');var txt=h.textContent;h.innerHTML=txt.split('').map(function(c){return '<span class="li"><span class="lc">'+c+'</span></span>';}).join('');h.classList.add('split');}
+  if(m.n===7){stage.insertAdjacentHTML('afterbegin','<div class="glow"></div>');}
+  if(m.n===8){stage.insertAdjacentHTML('beforeend','<label class="scrub-lbl">← 拖动滑块模拟滚动 →</label><input type="range" class="scrub" min="0" max="1000" value="0">');var sl=stage.querySelector('.scrub');sl.addEventListener('input',function(){scrub(stage,+sl.value/1000);});}
+  if(m.n===11){stage.insertAdjacentHTML('afterbegin','<div class="skel"><div class="sk-line w60"></div><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>');}
+  art.querySelector('.replay').addEventListener('click',function(){play(m.n,stage);});
+  io.observe(stage);
+});
+
+document.getElementById('replayAll').addEventListener('click',function(){
+  document.querySelectorAll('.scheme').forEach(function(art){play(+art.dataset.scheme,art.querySelector('.stage'));});
+});
+document.getElementById('reduce').addEventListener('change',function(e){
+  document.body.classList.toggle('reduce',e.target.checked);
+  if(e.target.checked){document.querySelectorAll('.scheme .stage').forEach(function(st){st.style.opacity=1;});}
+});
+document.getElementById('printSim').addEventListener('click',function(){
+  document.body.classList.toggle('print-sim');
+  this.textContent=document.body.classList.contains('print-sim')?'✕ 退出 PDF 模拟':'⎙ 模拟 PDF 导出';
+});
+</script>
+</body>
+</html>
