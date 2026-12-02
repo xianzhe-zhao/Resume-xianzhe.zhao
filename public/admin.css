@@ -1,5 +1,5 @@
 /* ============================================================
-   简历管理后台 — 暖色 8 区（对齐主站 style.css）
+   简历管理后台 — 暖色 8 区（对齐主站令牌）
    令牌两类分离：暖色令牌（项目专属）+ 通用骨架令牌（复用 hub DESIGN.md）
    令牌值唯一真相源：hub projects/resume/DESIGN.md
    ============================================================ */
@@ -13,7 +13,7 @@
 }
 
 :root {
-  /* ---- 暖色令牌（项目专属，值与主站 style.css :root 一致）---- */
+  /* ---- 暖色令牌（项目专属，值与主站 :root 一致）---- */
   --bg: #faf5ec;
   --bg-soft: #f1e7d3;
   --surface: #fffdf8;
@@ -37,7 +37,6 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 0.16s;
   --dur: 0.24s;
-  --dur-slow: 0.4s;
 
   --font: 'Jost', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
 }
@@ -264,7 +263,6 @@ button { font: inherit; cursor: pointer; }
   border-radius: var(--radius-sm);
   margin-bottom: 8px;
 }
-.share-item + .share-item { }
 .share-item .url {
   margin-top: 2px;
   font-size: 13px;

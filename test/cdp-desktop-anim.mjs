@@ -22,7 +22,7 @@ async function main() {
 
   // 桌面端未滚动时，首屏下方应有 opacity:0 元素（动画初始态）
   const deskHidden = await page.eval(`(() => {
-    const sels = ['.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-card'];
+    const sels = ['.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-row'];
     let count = 0;
     sels.forEach(sel => { document.querySelectorAll(sel).forEach(el => { const cs = getComputedStyle(el); if (cs.opacity === '0' || cs.visibility === 'hidden') count++; }); });
     return count;

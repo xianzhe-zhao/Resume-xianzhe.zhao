@@ -21,7 +21,7 @@ async function main() {
 
   // 不滚动，直接检查首屏下方元素是否 opacity:0
   const hidden1 = await page.eval(`(() => {
-    const sels = ['.about .sec-head', '.about .bubble', '.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-card'];
+    const sels = ['.about .sec-head', '.about .bubble', '.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-row'];
     const out = [];
     sels.forEach(sel => {
       const els = [...document.querySelectorAll(sel)];
@@ -43,7 +43,7 @@ async function main() {
   await page.eval(`window.scrollTo(0, 0)`);
   await sleep(1000);
   const hidden2 = await page.eval(`(() => {
-    const sels = ['.about .sec-head', '.about .bubble', '.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-card', '.edu-honors .sec-head', '.edu-honors .eh-card', '.off-duty .sec-head', '.off-duty .od-item'];
+    const sels = ['.about .sec-head', '.about .bubble', '.experience .sec-head', '.experience .exp-item', '.projects .sec-head', '.projects .proj-item', '.skills .sec-head', '.skills .skill-row', '.edu-honors .sec-head', '.edu-honors .eh-card', '.off-duty .sec-head', '.off-duty .od-item'];
     const out = [];
     sels.forEach(sel => {
       const els = [...document.querySelectorAll(sel)];

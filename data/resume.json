@@ -276,6 +276,11 @@
   },
   "versions": {
     "ai": {
+      "chips": [
+        "9 年 · 8 年技术研发",
+        "AWS Certified AI Practitioner",
+        "4 个独立 AI 项目"
+      ],
       "label": "AI 开发",
       "title": "AI 应用开发工程师",
       "summary": "志在成为一名 AI 应用开发工程师，以 AI Native 思维把大模型能力落地到真实业务与生活。9 年工作经验，8 年技术研发（三星集团 Samsung SDS，2019.01 至今），持有 AWS Certified AI Practitioner 认证；在企业内网落地 RAG 问答机器人（意图分析层 + 权限越权控制），个人全栈产品豹豹助手自研 Agent 编排层（28 个工具、双模型路由与故障降级、pgvector 语义记忆）。",
@@ -300,6 +305,11 @@
       "featuredProject": "baobao"
     },
     "fullstack": {
+      "chips": [
+        "9 年 · 8 年技术研发",
+        ".NET→Java 全量重构",
+        "全栈 + 高可用架构"
+      ],
       "label": "全栈开发",
       "title": "全栈开发工程师",
       "summary": "志在成为一名全栈开发工程师，以端到端交付能力承接复杂企业系统。9 年工作经验，8 年技术研发（三星集团 Samsung SDS，2019.01 至今）；主导 RMS 系统 .NET → Java 全量重构（8 人团队、6 个月、40+ 页面、Windows → Linux 迁移），设计 LB → Nginx ×2 → WAS ×2 四层高可用架构，独立完成从后端（Java/Spring Boot + ASP.NET）到前端（Vue3 + TypeScript）的全栈实现。",
@@ -324,6 +334,11 @@
       "featuredProject": "baobao"
     },
     "erp": {
+      "chips": [
+        "9 年 · 8 年技术研发",
+        "Next ERP 项目经理",
+        "SD / MM 双模块"
+      ],
       "label": "ERP 实施",
       "title": "ERP 实施顾问",
       "summary": "志在成为一名 ERP 实施顾问，以跨国企业系统落地经验支撑业务数字化。9 年工作经验，8 年技术研发（三星集团 Samsung SDS，2019.01 至今）；任 Next ERP 项目经理，负责 SD（销售与分销）与 MM（物料管理）双模块，支援中国大陆 / 台湾 / 香港三地，处理多币种、多税制、多语言场景；2023.05 起主导三星全商品直营化系统切换。",
@@ -348,6 +363,11 @@
       "featuredProject": "baobao"
     },
     "pm": {
+      "chips": [
+        "9 年 · 8 年技术研发",
+        "4 条业务线并行",
+        "重构 + ERP 项目负责人"
+      ],
       "label": "项目管理",
       "title": "技术项目经理",
       "summary": "志在成为一名技术项目经理，以技术纵深 + 多业务线并行管理能力驱动交付。9 年工作经验，8 年技术研发（三星集团 Samsung SDS，2019.01 至今）；长期并行负责 4 条业务线（RMS / AI 应用 / RPA / ERP），任 .NET → Java 重构项目负责人（8 人团队、6 个月）与 Next ERP 项目经理，主导个人信息隐私数据加密整改与季度代码安全审查。",

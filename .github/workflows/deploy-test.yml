@@ -26,7 +26,7 @@ jobs:
 
       - name: Run tests
         env:
-          ADMIN_PASSWORD: test_password_for_ci
+          ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
         run: python3 test/test.py
 
       - name: Deploy to Test
@@ -40,6 +40,16 @@ jobs:
             echo "✅ 测试环境验证成功：HTTP $HTTP_CODE"
           else
             echo "❌ 测试环境验证失败：HTTP $HTTP_CODE"
-            cat /home/xianzhe/.pm2/logs/resume-test-error.log 2>/dev/null | tail -5
             exit 1
           fi
+
+      - name: Upload deploy diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-diagnostics-test
+          path: |
+            $RUNNER_TEMP/ci-deploy-diag-*.txt
+            /tmp/ci-deploy-diag-*.txt
+          if-no-files-found: ignore
+          retention-days: 7

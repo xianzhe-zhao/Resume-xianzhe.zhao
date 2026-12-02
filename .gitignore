@@ -28,6 +28,8 @@ preview.png
 public/gsap.min.js
 public/ScrollTrigger.min.js
 public/app.js
+public/style.css
+test/test.py
 
 # Python 缓存
 __pycache__/
