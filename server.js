@@ -62,11 +62,44 @@ function validateResumeData(data) {
   if (!data.versions || typeof data.versions !== 'object') return '缺少 versions 字段';
   // 检查每个版本的结构
   for (const key of Object.keys(data.versions)) {
+    if (!VERSIONS.includes(key)) return '未知版本键: ' + key;
     const v = data.versions[key];
     if (!v || typeof v !== 'object') return '版本 ' + key + ' 格式错误';
   }
   // 检查 base 中必要字段
   if (!data.base.name || typeof data.base.name !== 'string') return '缺少姓名';
+  // C10：featuredProject 必须引用 base.projects 中真实存在的项目 id
+  if (Array.isArray(data.base.projects)) {
+    const projIds = data.base.projects.map(function (pp) { return pp && pp.id; }).filter(function (id) { return id != null && id !== ''; });
+    for (const vk of Object.keys(data.versions)) {
+      const fp = data.versions[vk].featuredProject;
+      if (fp != null && fp !== '' && projIds.indexOf(fp) === -1) return '版本 ' + vk + ' 的 featuredProject 不存在: ' + fp;
+    }
+  }
+  // C10：技能分组名唯一 + 每组为字符串数组（对象形式键天然唯一，仍显式校验非空与数组值）
+  if (data.base.skills != null) {
+    if (Array.isArray(data.base.skills)) {
+      const seen = Object.create(null);
+      for (const g of data.base.skills) {
+        if (!g || typeof g !== 'object') return '技能分组格式错误';
+        const gn = g.name;
+        if (typeof gn !== 'string' || !gn) return '技能分组名不能为空';
+        if (seen[gn]) return '技能分组名重复: ' + gn;
+        seen[gn] = true;
+        if (!Array.isArray(g.items)) return '技能分组 ' + gn + ' 缺少 items 数组';
+      }
+    } else if (typeof data.base.skills === 'object') {
+      const seenObj = Object.create(null);
+      for (const sk of Object.keys(data.base.skills)) {
+        if (!sk) return '技能分组名不能为空';
+        if (seenObj[sk]) return '技能分组名重复: ' + sk;
+        seenObj[sk] = true;
+        if (!Array.isArray(data.base.skills[sk])) return '技能分组 ' + sk + ' 必须为字符串数组';
+      }
+    } else {
+      return 'skills 必须是对象或数组';
+    }
+  }
   // 检查字段值中不含危险内容（防存储型 XSS，纵深防御：黑名单 + 前端 esc 双保险）
   function checkString(obj, path) {
     if (typeof obj === 'string') {
@@ -347,17 +380,13 @@ async function handleRequest(req, res) {
 
   // API
   if (p === '/api/data' && req.method === 'GET') {
-    // 公开 API：返回脱敏数据（隐藏手机号、微信等隐私信息）
-    const data = loadData();
-    const publicData = {
-      base: Object.assign({}, data.base),
-      versions: data.versions,
-      en: data.en || null
-    };
-    // 脱敏：隐藏手机号和微信
-    if (publicData.base.phone) publicData.base.phone = publicData.base.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
-    if (publicData.base.wechat) publicData.base.wechat = publicData.base.wechat.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
-    return sendJSON(res, 200, publicData);
+    // 公开 API：返回完整数据（用户决策：数据公开，不脱敏），统一 {ok,data} 形状（C8）
+    try {
+      const data = loadData();
+      return sendJSON(res, 200, { ok: true, data: { base: data.base, versions: data.versions, en: data.en || null } });
+    } catch (e) {
+      return sendJSON(res, 500, { ok: false, error: '读取数据失败: ' + e.message });
+    }
   }
 
   // 完整数据 API（需登录）
@@ -407,7 +436,7 @@ async function handleRequest(req, res) {
     return res.end('{"ok":true}');
   }
 
-  if (p === '/api/check' && req.method === 'GET') return sendJSON(res, 200, { authed: !!getSession(req) });
+  if (p === '/api/check' && req.method === 'GET') return sendJSON(res, 200, { ok: true, data: { authed: !!getSession(req) } });
 
   if (p === '/api/save' && req.method === 'POST') {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
@@ -422,40 +451,9 @@ async function handleRequest(req, res) {
         console.warn('[SECURITY] 数据校验失败: ' + validationError);
         return sendJSON(res, 400, { ok: false, error: '数据校验失败: ' + validationError });
       }
-      // 保存前读取旧数据，用于面试题库同步提示（C8：只提示复核，不自动改写答案）
-      var oldData = null;
-      try { oldData = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e2) { /* 首次保存无旧数据 */ }
       saveData(data);
       console.log('[SAVE] 数据已更新 by session');
-      // 面试题库同步提示：扫描被改动的 base 字段，与 interview.json 各条 rel 比对
-      var needsReview = [];
-      try {
-        var iv = JSON.parse(fs.readFileSync(INTERVIEW_FILE, 'utf8'));
-        // 收集本次被改动的字段路径（简化：比较 base 顶层键 + experience/projects 结构哈希）
-        var changedPaths = [];
-        if (oldData && oldData.base && data.base) {
-          Object.keys(data.base).forEach(function (k) {
-            if (JSON.stringify(oldData.base[k]) !== JSON.stringify(data.base[k])) {
-              changedPaths.push('base.' + k);
-            }
-          });
-        }
-        // 与每条题目的 rel 比对（rel 形如 ["experience.0.projects.0"]）
-        if (iv.categories && Array.isArray(iv.categories)) {
-          iv.categories.forEach(function (c) {
-            (c.items || []).forEach(function (it) {
-              var rels = it.rel || [];
-              var hit = rels.some(function (r) {
-                return changedPaths.some(function (cp) {
-                  return cp.indexOf(r) >= 0 || r.indexOf(cp) >= 0;
-                });
-              });
-              if (hit) needsReview.push({ categoryId: c.id, itemId: it.id, q: it.q });
-            });
-          });
-        }
-      } catch (e2) { /* interview.json 不存在或读取失败，忽略 */ }
-      return sendJSON(res, 200, { ok: true, needsReview: needsReview });
+      return sendJSON(res, 200, { ok: true });
     }
     catch (e) { return sendJSON(res, 400, { ok: false, error: '数据格式错误: ' + e.message }); }
   }
@@ -541,9 +539,11 @@ async function handleRequest(req, res) {
     } catch (e) { return sendJSON(res, 400, { ok: false, error: '数据格式错误: ' + e.message }); }
   }
 
+  // C10：未匹配的 /api/* 路径或方法统一返回 JSON 405（不再 text 404）
+  if (p.startsWith('/api/')) return sendJSON(res, 405, { ok: false, error: 'Method Not Allowed' });
+
   // 页面路由
   if (p === '/') { res.writeHead(302, { Location: '/' + DEFAULT_VERSION }); return res.end(); }
-  // 已下线版本重定向到默认版本（保留旧链接可用性）
   if (['/it', '/test'].includes(p)) { res.writeHead(302, { Location: '/' + DEFAULT_VERSION }); return res.end(); }
   if (VERSIONS.includes(p.slice(1))) return servePublicPage(res, p.slice(1));
   if (p === '/admin') {

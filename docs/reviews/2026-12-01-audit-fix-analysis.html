@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>代码体检修复方案 决策树 — 方案分析产出物</title>
+<style>
+body{font-family:-apple-system,'PingFang SC',sans-serif;max-width:960px;margin:40px auto;padding:0 24px;color:#2a2a2a;line-height:1.7}
+h1{font-size:20px;border-bottom:2px solid #888;padding-bottom:8px}
+h2{font-size:16px;margin-top:28px}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th,td{border:1px solid #ccc;padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+th{background:#f4efe6}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}
+.rec{background:#2a2a2a;color:#fff}
+.opt{background:#eee}
+small{color:#888}
+</style>
+</head>
+<body>
+<h1>方案分析决策树 — 代码全面体检修复（16 项）</h1>
+<p>spec：<code>docs/specs/2026-12-01-code-audit-fix.md</code> ｜ 产出日期 2026-12-01</p>
+
+<h2>D1 脱敏策略：选项 C（用户确认）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">A 页面脱敏</span></td><td>访客看到的手机/微信/邮箱都打码</td><td>放弃：简历就是要给 HR 看联系方式的</td></tr>
+<tr><td><span class="tag opt">B 接口公开</span></td><td>/api/data 不再脱敏</td><td>放弃：接口不该额外暴露</td></tr>
+<tr><td><span class="tag rec">C 统一公开</span></td><td>用户决策：数据就是要公开的 → /api/data 取消脱敏，与页面一致</td><td>推荐 → 用户确认</td></tr>
+</table>
+
+<h2>D2 EN 版本策略：选项 B（推荐）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag opt">A 补全 en 4 版本</span></td><td>为 fullstack/erp/pm 补 en 版本的 summary/advantages/featuredProject</td><td>放弃：工作量大且 EN 访客极少，非核心路径</td></tr>
+<tr><td><span class="tag rec">B 声明只支持 ai</span></td><td>EN 态访问 /fullstack 等时回退 zh 版本数据（fb() 已有此机制），UI 不报错</td><td>推荐 → 需用户确认</td></tr>
+</table>
+
+<h2>D3 API 返回形状：选项 A（推荐）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag rec">A 统一 {ok,data}</span></td><td>GET /api/data 改为 {ok:true,data:{base,versions,en}}；POST 保持 {ok,...}；/api/check 改为 {ok:true,data:{authed}}</td><td>推荐 → 需用户确认</td></tr>
+<tr><td><span class="tag opt">B 保持现状</span></td><td>三套形状并存，只补 405</td><td>放弃：不一致是 P1 的根源</td></tr>
+</table>
+
+<h2>D4 明文 .gz 处理：选项 A（推荐）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag rec">A git rm --cached</span></td><td>三件明文停止跟踪 + .gitignore 补 style.css/test.py；CI 已 gunzip 还原</td><td>推荐 → 需用户确认</td></tr>
+<tr><td><span class="tag opt">B 保留跟踪</span></td><td>每次改完同步明文</td><td>放弃：36KB 防火墙限制 + 明文总是发散</td></tr>
+</table>
+
+<h2>D5 CI ADMIN_PASSWORD：选项 A（推荐）</h2>
+<table>
+<tr><th>选项</th><th>说明</th><th>决策</th></tr>
+<tr><td><span class="tag rec">A GitHub Secret</span></td><td>deploy-test.yml 改用 secrets.TEST_ADMIN_PASSWORD</td><td>推荐 → 需用户确认（需你在 GitHub 设置 Secret）</td></tr>
+<tr><td><span class="tag opt">B CI 随机生成</span></td><td>每次 CI 随机生成密码</td><td>放弃：test.py 需要知道密码才能测登录</td></tr>
+</table>
+
+<h2>最危险假设与验证方式</h2>
+<ol>
+<li><b>假设</b>：admin.js 前端调用 /api/data 时不会因返回形状变化（裸数据→{ok,data}）而崩。<b>验证</b>：grep admin.js 里 /api/data 的消费代码，确认解析逻辑；改后跑 test.py 登录/保存段。</li>
+<li><b>假设</b>：git rm --cached 明文后 CI 仍能正常 gunzip 还原。<b>验证</b>：CI workflow 已有 gunzip -kf 步骤，不依赖 git 跟踪的明文；本地 node server.js 的 unpackVendored() 也会从 .gz 解包。</li>
+<li><b>假设</b>：chips/NOW_TAG 改数据驱动后，现有 ai 版本的显示不变。<b>验证</b>：把 chips 从 UI 字典移到 versions[versionKey].chips，ai 版本数据补上 chips 字段，渲染器按 versionKey 取；跑 test.py 四方向页面段。</li>
+</ol>
+<small>本文件为 spec 附件（方案分析产出物），不进 src/、不被构建、不进产物。</small>
+</body>
+</html>

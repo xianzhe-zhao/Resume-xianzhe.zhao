@@ -154,8 +154,20 @@ for i in $(seq 1 20); do
 done
 if [ "$HEALTH_OK" -ne 1 ]; then
     echo "❌ 健康检查失败：20 秒内 $HEALTH_URL 未返回 200（应用可能启动即崩）"
-    echo "--- 最近错误日志 ---"
-    tail -n 10 "$PM2_HOME/logs/$PM2_NAME-error.log" 2>/dev/null || true
+    # C12：失败诊断写 artifact 文件，不进公网日志（日志可能含敏感信息）
+    DIAG_FILE="$RUNNER_TEMP/ci-deploy-diag-$PM2_NAME-$$.txt"
+    mkdir -p "$RUNNER_TEMP" 2>/dev/null || DIAG_FILE="/tmp/ci-deploy-diag-$PM2_NAME-$$.txt"
+    {
+        echo "=== ci-deploy.sh 失败诊断 ($ENV / $PM2_NAME) ==="
+        echo "时间：$(date '+%Y-%m-%d %H:%M:%S')"
+        echo "健康检查 URL：$HEALTH_URL"
+        echo "--- 最近 pm2 error.log（尾部 20 行）---"
+        tail -n 20 "$PM2_HOME/logs/$PM2_NAME-error.log" 2>/dev/null || echo "(无 error.log)"
+        echo "--- pm2 进程状态 ---"
+        "$PM2" describe "$PM2_NAME" 2>/dev/null || echo "(describe 失败)"
+    } > "$DIAG_FILE" 2>/dev/null || true
+    chmod 600 "$DIAG_FILE" 2>/dev/null || true
+    echo "诊断详情已写入 artifact 文件（不回显到公网日志）：$DIAG_FILE"
     false  # 显式失败：触发 ERR trap -> 自动回滚（exit 1 不触发 ERR trap）
 fi
 echo "健康检查通过：$HEALTH_URL = 200"
