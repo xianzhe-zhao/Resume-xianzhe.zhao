@@ -14,7 +14,7 @@ async function newPage(cdp){const {targetId}=await cdp.send('Target.createTarget
 
 async function countHidden(page) {
   return await page.eval(`(() => {
-    let c = 0; const sels = ['.about .sec-head','.about .bubble','.experience .sec-head','.experience .exp-item','.projects .sec-head','.projects .proj-item','.skills .sec-head','.skills .skill-card','.edu-honors .sec-head','.edu-honors .eh-card','.off-duty .sec-head','.off-duty .od-item','.footer-main > *','.hero-card','.hero-text > *'];
+    let c = 0; const sels = ['.about .sec-head','.about .bubble','.experience .sec-head','.experience .exp-item','.projects .sec-head','.projects .proj-item','.skills .sec-head','.skills .skill-row','.edu-honors .sec-head','.edu-honors .eh-card','.off-duty .sec-head','.off-duty .od-item','.footer-main > *','.hero-card','.hero-text > *'];
     sels.forEach(sel => { document.querySelectorAll(sel).forEach(el => { const cs = getComputedStyle(el); if (cs.opacity === '0' || cs.visibility === 'hidden') c++; }); });
     return c;
   })()`);
@@ -41,7 +41,7 @@ async function main() {
     await page.eval(`(() => {
       if (typeof gsap === 'undefined') return 'no gsap';
       var vh = window.innerHeight;
-      var all = document.querySelectorAll('.about .sec-head,.about .bubble,.experience .sec-head,.experience .exp-item,.projects .sec-head,.projects .proj-item,.skills .sec-head,.skills .skill-card,.edu-honors .sec-head,.edu-honors .eh-card,.off-duty .sec-head,.off-duty .od-item,.footer-main > *');
+      var all = document.querySelectorAll('.about .sec-head,.about .bubble,.experience .sec-head,.experience .exp-item,.projects .sec-head,.projects .proj-item,.skills .sec-head,.skills .skill-row,.edu-honors .sec-head,.edu-honors .eh-card,.off-duty .sec-head,.off-duty .od-item,.footer-main > *');
       var setCount = 0;
       all.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < vh * 0.82 && r.bottom > 0) { gsap.set(el, { autoAlpha: 1, y: 0 }); setCount++; } });
       return 'set ' + setCount + ' elements';

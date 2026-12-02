@@ -1,3 +1,17 @@
+## 2026-12-01 周期安全审查（v1.10.0）
+
+- **范围**：全量六维（依赖/外部输入/凭据/信任边界/v1.10.0 增量/CI-CD）+ v1.10.0 技能区改造增量复核
+- **联网核验**：Node.js 24.22.1 联网核验 nodejs.org 公告，覆盖全部 24.x CVE，截至 2026-12-01 仍最新；PM2/GSAP/ScrollTrigger 无新公告
+- **P0/P1**：0 / 0（清零，与 2026-11-15 持平）
+- **新增 P2**：
+  - P2-6 明文/.gz 发散（app.js/style.css/test.py 明文陈旧，.gz 为真源）
+  - P2-7 deploy-test.yml 内嵌 ADMIN_PASSWORD（PUBLIC 可见）
+  - P2-8 ci-deploy.sh 失败日志进公网 Actions 日志
+  - P2-9 GROUP_ICON 原型链健壮性
+  - P2-10 4 诊断脚本旧选择器（已就地修复）
+- **消解**：start.bat 默认口令（首次运行交互写入 .env）
+- **结论**：P0/P1 清零，放行；新增 5 项 P2 均为加固/流程项，不阻断
+- **报告**：docs/reviews/2026-12-01-security-review.md + docs/reviews/2026-12-01-code-audit-summary.md
 # 安全审查日志
 
 ## 2026-11-15 代码层深度安全审查 + 全量修复（v1.7.0）

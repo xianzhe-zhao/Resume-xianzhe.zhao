@@ -24,16 +24,54 @@ jobs:
           gunzip -kf public/style.css.gz
           echo "restored: $(wc -c < test/test.py) bytes test.py, $(wc -c < public/app.js) bytes app.js, $(wc -c < public/style.css) bytes style.css"
 
+      - name: Compute artifact hashes (pre-deploy)
+        run: |
+          sha256sum public/app.js public/style.css test/test.py > /tmp/artifact-hashes-pre.txt
+          cat /tmp/artifact-hashes-pre.txt
+
+      - name: Run tests
+        env:
+          ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
+        run: python3 test/test.py
+
       - name: Deploy to Production
         run: bash /home/xianzhe/actions-runner/_work/Resume-xianzhe.zhao/Resume-xianzhe.zhao/scripts/ci-deploy.sh prod
+
+      - name: Verify deployed artifact hashes
+        run: |
+          sleep 3
+          sha256sum /home/xianzhe/Project/resume/public/app.js /home/xianzhe/Project/resume/public/style.css /home/xianzhe/Project/resume/test/test.py > /tmp/artifact-hashes-post.txt 2>/dev/null || true
+          echo "--- pre-deploy hashes ---"; cat /tmp/artifact-hashes-pre.txt
+          echo "--- post-deploy hashes ---"; cat /tmp/artifact-hashes-post.txt
+          # 比对 app.js / style.css（test.py 不部署到生产，跳过比对）
+          PRE_APP=$(grep 'public/app.js' /tmp/artifact-hashes-pre.txt | awk '{print $1}')
+          POST_APP=$(grep 'public/app.js' /tmp/artifact-hashes-post.txt | awk '{print $1}')
+          PRE_CSS=$(grep 'public/style.css' /tmp/artifact-hashes-pre.txt | awk '{print $1}')
+          POST_CSS=$(grep 'public/style.css' /tmp/artifact-hashes-post.txt | awk '{print $1}')
+          if [ "$PRE_APP" != "$POST_APP" ] || [ "$PRE_CSS" != "$POST_CSS" ]; then
+            echo "❌ 产物 hash 不一致：部署产物与源不一致"
+            exit 1
+          fi
+          echo "✅ 产物 hash 比对一致"
 
       - name: Verify deployment
         run: |
           sleep 3
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" https://resume.zxz0608.com/ai || echo "000")
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ai || echo "000")
           if [ "$HTTP_CODE" = "200" ]; then
             echo "✅ 生产环境验证成功：HTTP $HTTP_CODE"
           else
             echo "❌ 生产环境验证失败：HTTP $HTTP_CODE"
             exit 1
           fi
+
+      - name: Upload deploy diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-diagnostics-prod
+          path: |
+            $RUNNER_TEMP/ci-deploy-diag-*.txt
+            /tmp/ci-deploy-diag-*.txt
+          if-no-files-found: ignore
+          retention-days: 7

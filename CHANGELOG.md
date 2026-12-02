@@ -1,5 +1,28 @@
 # 更新日志
 
+## [1.11.0] - 2026-12-01
+
+### 代码体检修复 16 项（spec：`docs/specs/2026-12-01-code-audit-fix.md` rev 1，status: signed）
+
+- **C1** 4 个 CDP 诊断脚本（cdp-mobile-opacity/cdp-resize-blank/cdp-desktop-anim/cdp-tablet-opacity）选择器 `.skill-card` 同步为 `.skill-row`（测试员负责，test/ 目录）
+- **C2** admin.css 删除空规则 `.share-item + .share-item { }` 与未引用令牌 `--dur-slow`；admin.js 去除 3 处「（新增）」过时注释
+- **C3** `start.bat` 行尾噪声消除（`git restore`，不进提交）
+- **C4** 明文 `git rm --cached`：`public/app.js` `public/style.css` `test/test.py` 停止跟踪，`.gitignore` 补 `public/style.css` 与 `test/test.py`；仓库只跟踪 `.gz`，CI gunzip 仍可还原
+- **C5** `GROUP_ICON` 改 `Object.assign(Object.create(null), {...})`，查表不命中原型链
+- **C6** `style.css` print 与 preview-mode 块中 `.skill-row` 的 `grid-template-columns` 重复声明合并（每块只声明一次）
+- **C7** chips 数据驱动：`data/resume.json` 的 `versions.{ai,fullstack,erp,pm}` 各补 `chips` 数组；`hero()` 改为 `D.ver.chips || ui.chips.ai`（缺省回退 ai）；删除死代码 `VER_SHORT`/`VER_SHORT_EN`、`deskshare` SVG 与 projMetrics 死键、server.js `/it` `/test` 重定向死键
+- **C8** `/api/data` 取消脱敏（手机/微信/邮箱明文，与页面一致）+ 统一返回 `{ok:true,data:{base,versions,en}}`；读取失败返回 `{ok:false,error}`
+- **C9** `/api/check` 统一返回 `{ok:true,data:{authed}}`；admin.js 消费端适配 `res.data.authed`
+- **C10** `/api/save` 校验收紧：`versions` 键 ⊆ VERSIONS、`featuredProject` 须引用真实项目 id、`skills` 分组名唯一；未匹配 `/api/*` 统一返回 JSON 405（不再 text 404）
+- **C11** 删除 `/api/save` 的 `needsReview` 死逻辑，返回 `{ok:true}`；admin.js 同步移除 needsReview 提示分支
+- **C12** CI 改进：`deploy-test.yml` `ADMIN_PASSWORD` 改 `secrets.TEST_ADMIN_PASSWORD`；`deploy-prod.yml` 增加 Run tests 门禁 + Verify 改 `127.0.0.1:3000` 本机自检 + 产物 SHA-256 比对；`ci-deploy.sh` 失败诊断改写 artifact 文件（不进公网日志），workflow `if: failure()` 上传
+- **C13** `test/test.py` 断言更新为数据驱动（动态读版本集/技能组数，不硬编码）— 测试员负责
+- **C14** 版本号 1.10.0 → 1.11.0（minor，涉及接口/数据/CI）
+
+**测试**：`python -X utf8 test/test.py`（测试员 Step 4 回填）+ 4 个 CDP 诊断脚本 `node --check` 通过；自检 `node --check public/app.js`/`server.js` EXIT=0、`python -m py_compile test/test.py` 通过、`git ls-files` 三明文为空、app.js 无 VER_SHORT/deskshare、server.js 无 needsReview、`gzip -9 -n` 重打后解压 SHA-256 与明文一致
+**影响面**：四方向页面（chips/NOW_TAG 数据驱动）、`/api/data` `/api/check` `/api/save`（形状/校验）、未知方法 API（405）、CI 双 workflow + ci-deploy.sh、`.gitignore`、`package.json`/`CHANGELOG`；零依赖不变
+**回滚**：`git revert` 本次提交（恢复脱敏、`{ok,data}` 形状、needsReview、明文跟踪、CI 明文密码、VER_SHORT/deskshare/it-test 死键）
+
 ## [1.10.0] - 2026-12-01
 
 ### 技能区改造：单卡整行分组表（spec：`docs/specs/2026-12-01-skills-table.md` rev 1）
