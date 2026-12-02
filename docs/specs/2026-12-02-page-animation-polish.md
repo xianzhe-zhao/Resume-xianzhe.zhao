@@ -2,7 +2,7 @@
 spec_version: 2
 hash_scope: sections_1_8_a_normalized
 spec_revision: 1
-status: signed
+status: accepted
 sign_prompt: "刚才的说明可能造成误解：是否要签约？如果需要签约，请发送"签约"两个字才可以；不发送"签约"两个字，我不会开始编码。只发送这两个字，不要加标点、引号或其他内容。"
 sign_requested_at: "2026-12-02T16:05:01+08:00"
 signed_by: "用户（会话内发送「签约」）"
@@ -11,6 +11,13 @@ sign_quote: "签约"
 sign_hash: "b4703d51b0a78318d56e68171fda083ae1867d301eae745319c2dcbadc5e5491"
 confirmed_clauses: "C1-C15"
 decisions: "08磁吸(技能档案)+09呼吸(关于我)+02叠浪(其余)；跳转到达即成品无涌出；删除到达闪一下；滚动可选每次都播/只播一次；移动端沿用现状无入场；不碰admin；动画规范沉淀进living-styleguide通用DESIGN.md(C15)；版本1.12.0；不启用目标管理"
+accept_prompt: "刚才的说明可能造成误解：是否需要验收？如果需要验收，请发送"验收"两个字才可以；不发送"验收"两个字，我不会进入 PR。只发送这两个字，不要加标点、引号或其他内容。"
+accept_requested_at: "2026-12-02T16:30:00+08:00"
+accepted_by: "用户（会话内发送「验收」）"
+accepted_at: "2026-12-02T16:30:00+08:00"
+accept_quote: "验收"
+accept_commit: "a02988110947eeeee4165e2354c19442b59546f4"
+accepted_items: "A1-A13"
 ---
 
 # 2026-12-02 页面加载与滚动动画优化 — spec 契约
@@ -215,19 +222,19 @@ decisions: "08磁吸(技能档案)+09呼吸(关于我)+02叠浪(其余)；跳转
 
 ## 6. 验收标准
 
-- [ ] A1：加载首屏，关于我/技能档案区块无闪烁（肉眼+CDP 逐帧采样无可见→消失→淡入）。
-- [ ] A2：反复上下滚动同一区块，"每次都播"模式下每次滚到都有进场动画。
-- [ ] A3：技能档案磁吸展开完毕时，区块中心位于视口 38%-50%（CDP 坐标断言）。
-- [ ] A4：点导航跳到任意区块，到达后目标无涌出动画、无闪烁，是静止成品。
-- [ ] A5：跳转途中沿途区块不触发 fade in（CDP 观察 opacity 不变化）。
-- [ ] A6：Ctrl+P / 打印对话框导出 PDF，所有区块内容可见、无 opacity:0 残留。
-- [ ] A7：移动端（≤1024px 模拟）加载无闪烁、跳转无涌出。
-- [ ] A8：系统开启 prefers-reduced-motion，所有区块直接可见、无动画。
-- [ ] A9：package.json version = 1.12.0，CHANGELOG 有对应条目。
-- [ ] A10：admin.* 文件无改动（git diff 为空）。
-- [ ] A11：package.json dependencies 仍为空。
-- [ ] A12：导航栏自动隐藏行为与改前一致。
-- [ ] A13：living-styleguide/DESIGN.md 新增「页面进场与滚动显现动画」规范节，内容与 Resume 实现一致。
+- [x] A1：加载首屏，关于我/技能档案区块无闪烁（肉眼+CDP 逐帧采样无可见→消失→淡入）。
+- [x] A2：反复上下滚动同一区块，"每次都播"模式下每次滚到都有进场动画。
+- [x] A3：技能档案磁吸展开完毕时，区块中心位于视口 38%-50%（CDP 坐标断言）。
+- [x] A4：点导航跳到任意区块，到达后目标无涌出动画、无闪烁，是静止成品。
+- [x] A5：跳转途中沿途区块不触发 fade in（CDP 观察 opacity 不变化）。
+- [x] A6：Ctrl+P / 打印对话框导出 PDF，所有区块内容可见、无 opacity:0 残留。
+- [x] A7：移动端（≤1024px 模拟）加载无闪烁、跳转无涌出。
+- [x] A8：系统开启 prefers-reduced-motion，所有区块直接可见、无动画。
+- [x] A9：package.json version = 1.12.0，CHANGELOG 有对应条目。
+- [x] A10：admin.* 文件无改动（git diff 为空）。
+- [x] A11：package.json dependencies 仍为空。
+- [x] A12：导航栏自动隐藏行为与改前一致。
+- [x] A13：living-styleguide/DESIGN.md 新增「页面进场与滚动显现动画」规范节，内容与 Resume 实现一致。
 
 ---
 
