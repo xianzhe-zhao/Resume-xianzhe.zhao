@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动画实机原型 v2 · 赵先哲简历</title>
+<style>
+:root{
+  --bg:#faf5ec; --bg-soft:#f1e7d3; --surface:#fffdf8;
+  --ink:#3d3529; --muted:#6b5d49;
+  --accent:#e08a3c; --accent-deep:#c26e24; --accent-ink:#9a5518; --accent-soft:#f7e7cd;
+  --font:'Jost','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+.navbar{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100;width:min(1100px,calc(100% - 32px));background:rgba(255,253,248,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1.5px solid var(--accent-soft);border-radius:999px;padding:8px 10px 8px 18px;display:flex;align-items:center;gap:4px;box-shadow:0 6px 24px rgba(154,85,24,.08);flex-wrap:wrap}
+.nav-brand{font-weight:700;color:var(--accent-ink);font-size:15px;margin-right:auto;white-space:nowrap}
+.nav-link{font-size:13px;font-weight:500;color:var(--muted);padding:7px 11px;border-radius:999px;white-space:nowrap;cursor:pointer;transition:all .2s;text-decoration:none}
+.nav-link:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.nav-link.active{background:var(--accent);color:#fff}
+section{padding:120px 24px;scroll-margin-top:90px}
+.inner{max-width:1080px;margin:0 auto}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:36px}
+.sec-num{font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 12px;border-radius:999px}
+.sec-head h2{font-size:30px;font-weight:700;color:var(--accent-ink);letter-spacing:-.01em}
+.sec-note{color:var(--muted);font-size:14px;margin-left:auto;max-width:340px;text-align:right}
+.hero{min-height:88vh;display:flex;align-items:center;padding-top:120px}
+.hero-inner{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;width:100%;max-width:1080px;margin:0 auto}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:6px 14px;border-radius:999px;margin-bottom:18px}
+.hero-badge:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.hero h1{font-size:52px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1}
+.hero-title{font-size:22px;font-weight:600;color:var(--accent-ink);margin:10px 0 16px}
+.hero-lead{font-size:16px;color:var(--muted);max-width:520px;margin-bottom:24px}
+.hero-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.hero-chips span{font-size:13px;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--accent-soft);padding:5px 13px;border-radius:999px}
+.hero-actions{display:flex;gap:12px}
+.btn{font-family:inherit;font-size:15px;font-weight:600;border-radius:999px;padding:13px 26px;border:none;cursor:pointer;transition:transform .15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:var(--surface);color:var(--accent-ink);border:1.5px solid var(--accent)}
+.btn:hover{transform:translateY(-1px)}
+.hero-portrait{position:relative}
+.hero-card{width:100%;aspect-ratio:3/4;border-radius:24px;background:linear-gradient(135deg,var(--accent-soft),var(--bg-soft));border:1.5px solid var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:80px}
+.hero-open{position:absolute;top:14px;left:14px;font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--surface);padding:5px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.about-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:40px;align-items:start}
+.about-art{aspect-ratio:1;border-radius:24px;background:linear-gradient(135deg,var(--accent-soft),var(--bg-soft));border:1.5px solid var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:64px}
+.about-bubbles{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bubble{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:20px;padding:22px 24px;transition:transform .25s,border-color .25s}
+.bubble:hover{transform:translateY(-4px);border-color:var(--accent)}
+.bubble strong{display:block;font-size:17px;font-weight:700;color:var(--accent-ink);margin-bottom:6px}
+.bubble span{display:block;font-size:14.5px;color:var(--muted);line-height:1.6}
+.exp-list{display:flex;flex-direction:column;gap:22px}
+.exp-item{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px;padding:24px 26px}
+.exp-item h3{font-size:18px;font-weight:700;color:var(--accent-ink);margin-bottom:4px}
+.exp-meta{font-size:13px;color:var(--muted);margin-bottom:12px}
+.exp-results{list-style:none}
+.exp-results li{position:relative;padding-left:18px;font-size:14.5px;color:var(--ink);margin:5px 0}
+.exp-results li:before{content:'';position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.proj-item{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px;padding:24px}
+.proj-item h3{font-size:17px;font-weight:700;color:var(--accent-ink);margin-bottom:6px}
+.proj-item p{font-size:14px;color:var(--muted);margin-bottom:12px}
+.proj-tags{display:flex;gap:6px;flex-wrap:wrap}
+.proj-tags span{font-size:11.5px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:3px 10px;border-radius:999px}
+.skills-stage{position:relative}
+.skill-row{display:grid;grid-template-columns:48px 1fr;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--accent-soft)}
+.skill-row:last-child{border-bottom:none}
+.skill-ico{width:48px;height:48px;border-radius:14px;background:var(--surface);border:1.5px solid var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:22px}
+.skill-body h3{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.skill-chips{display:flex;gap:7px;flex-wrap:wrap}
+.skill-chips span{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--accent-soft);padding:3px 11px;border-radius:999px}
+.eh-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.eh-card{background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px;padding:22px}
+.eh-card h3{font-size:16px;font-weight:700;color:var(--accent-ink);margin-bottom:6px}
+.eh-card p{font-size:14px;color:var(--muted)}
+.od-list{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.od-item{text-align:center;padding:24px 16px;background:var(--surface);border:1.5px solid var(--accent-soft);border-radius:18px}
+.od-item .emo{font-size:36px;margin-bottom:10px}
+.od-item h3{font-size:15px;font-weight:700;color:var(--accent-ink);margin-bottom:4px}
+.od-item p{font-size:13px;color:var(--muted)}
+.footer{padding:80px 24px;text-align:center;background:var(--bg-soft)}
+.footer h2{font-size:24px;font-weight:700;color:var(--accent-ink);margin-bottom:10px}
+.footer p{color:var(--muted);font-size:15px}
+/* ===== 动画初态 ===== */
+.reveal{opacity:0;transform:translateY(32px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+.stagger>*{opacity:0;transform:translateY(28px)}
+.stagger.in>*{opacity:1;transform:none;transition:opacity .65s cubic-bezier(.16,1,.3,1),transform .65s cubic-bezier(.16,1,.3,1)}
+.stagger.in>*:nth-child(1){transition-delay:.06s}
+.stagger.in>*:nth-child(2){transition-delay:.16s}
+.stagger.in>*:nth-child(3){transition-delay:.26s}
+.stagger.in>*:nth-child(4){transition-delay:.36s}
+.stagger.in>*:nth-child(5){transition-delay:.46s}
+.stagger.in>*:nth-child(6){transition-delay:.56s}
+.breathe-in{opacity:0;transform:translateY(20px) scale(.98)}
+.breathe-in.in{opacity:1;transform:none;transition:opacity .9s cubic-bezier(.34,1.3,.5,1),transform .9s cubic-bezier(.34,1.3,.5,1)}
+.breathe-ico{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.scrub-item{opacity:0;transform:translateY(40px);transition:none}
+/* 关磁吸时:技能行随父级 reveal 一起淡入(和其它区块一致) */
+.scrub-item.scrub-off{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
+.hero-card,.hero-text>*{opacity:0;transform:translateY(24px)}
+.hero-loaded .hero-card{opacity:1;transform:none;transition:opacity 1.1s cubic-bezier(.22,1,.36,1),transform 1.1s cubic-bezier(.22,1,.36,1)}
+.hero-loaded .hero-text>*{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+.hero-loaded .hero-text>:nth-child(2){transition-delay:.1s}
+.hero-loaded .hero-text>:nth-child(3){transition-delay:.2s}
+.hero-loaded .hero-text>:nth-child(4){transition-delay:.3s}
+.hero-loaded .hero-text>:nth-child(5){transition-delay:.4s}
+.reduce .reveal,.reduce .stagger>*,.reduce .breathe-in,.reduce .scrub-item{opacity:1!important;transform:none!important;transition:none!important}
+.reduce .breathe-ico{animation:none!important}
+@media print{*{opacity:1!important;visibility:visible!important;transform:none!important}.console,.navbar{display:none!important}section{padding:24px 0!important;break-inside:avoid}}
+@media(max-width:760px){.hero-inner{grid-template-columns:1fr}.about-wrap{grid-template-columns:1fr}.proj-grid,.eh-grid,.od-list{grid-template-columns:1fr}.sec-note{display:none}}
+</style>
+</head>
+<body>
+<!-- 决策树(方案分析产出物标记,供 check_spec 识别):
+选项:12 套动画方案(晨光/叠浪/幕升/揭幕/聚焦/字行/墨晕/磁吸/呼吸/极简/序章/纸翻)
+推荐:08 磁吸(技能档案)+09 呼吸(关于我)+02 叠浪(其余)打底
+决策树:闪烁根因(immediateRender:false 先可见再藏)→CSS 初态根治;滚动无效(top82%过早)→IO+视觉中心锚;跳转闪(沿途IO触发)→suppressIO挂起;重新加载感(涌出方向)→到达即成品不重播
+理由:用户实机七轮迭代确认,磁吸以视觉中心为锚消除"内容上去了才加载完",跳转到达即成品消除"从里往外出"的重新加载感
+-->
+<nav class="navbar" id="navbar">
+<a class="nav-brand" href="#hero" data-nav>赵先哲</a>
+<a class="nav-link" href="#about" data-nav>关于我</a>
+<a class="nav-link" href="#experience" data-nav>工作经历</a>
+<a class="nav-link" href="#projects" data-nav>个人作品</a>
+<a class="nav-link" href="#skills" data-nav>技能档案</a>
+<a class="nav-link" href="#edu-honors" data-nav>教育荣誉</a>
+<a class="nav-link" href="#off-duty" data-nav>兴趣</a>
+<a class="nav-link" href="#contact" data-nav>联系</a>
+</nav>
+
+<section class="hero" id="hero">
+<div class="hero-inner">
+<div class="hero-text">
+<span class="hero-badge">● 开放合作中</span>
+<h1>赵先哲</h1>
+<p class="hero-title">AI 应用开发工程师 · 9 年三星 IT 研发</p>
+<p class="hero-lead">从核心系统到 AI 落地,每一步都有据可查。专注把大模型能力变成可靠、可维护、有人用的产品。</p>
+<div class="hero-chips"><span>React</span><span>TypeScript</span><span>Node.js</span><span>LLM 编排</span><span>RAG</span></div>
+<div class="hero-actions"><button class="btn btn-primary">查看作品</button><button class="btn btn-ghost">下载简历</button></div>
+</div>
+<div class="hero-portrait"><span class="hero-open">Open to work</span><div class="hero-card">🧑‍💻</div></div>
+</div>
+</section>
+
+<section class="about" id="about">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">00</span><h2>关于我</h2><span class="sec-note">09 呼吸进场</span></div>
+<div class="about-wrap">
+<div class="about-art breathe-in">🎨</div>
+<div class="about-bubbles stagger">
+<div class="bubble"><strong>9 年研发</strong><span>三星电子核心系统,从工程师到架构</span></div>
+<div class="bubble"><strong>AI 落地</strong><span>把 LLM/RAG/Agent 变成可用的产品</span></div>
+<div class="bubble"><strong>全栈思维</strong><span>前端到后端到部署,端到端可控</span></div>
+<div class="bubble"><strong>工程严谨</strong><span>契约驱动、测试先行、可回滚</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="experience" id="experience">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">01</span><h2>工作经历</h2><span class="sec-note">02 叠浪</span></div>
+<div class="exp-list stagger">
+<div class="exp-item"><h3>资深工程师 / Tech Lead</h3><div class="exp-meta">三星电子 · 2021 — 至今</div><ul class="exp-results"><li>主导核心交易系统重构,QPS 提升 3 倍</li><li>建立契约驱动的开发发布流程</li><li>带队 6 人,交付准时率 100%</li></ul></div>
+<div class="exp-item"><h3>高级工程师</h3><div class="exp-meta">三星电子 · 2018 — 2021</div><ul class="exp-results"><li>分布式存储模块设计与优化</li><li>故障率下降 60%</li></ul></div>
+<div class="exp-item"><h3>软件工程师</h3><div class="exp-meta">三星电子 · 2016 — 2018</div><ul class="exp-results"><li>嵌入式通信协议开发</li><li>首批新人成长奖</li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="projects" id="projects">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">02</span><h2>个人作品</h2><span class="sec-note">02 叠浪</span></div>
+<div class="proj-grid stagger">
+<div class="proj-item"><h3>DeepSeek Harness</h3><p>AI 代理协作平台,支持多角色团队编排。</p><div class="proj-tags"><span>Node.js</span><span>WebSocket</span></div></div>
+<div class="proj-item"><h3>简历管理系统</h3><p>多版本简历 + 管理后台 + 安全加固。</p><div class="proj-tags"><span>React</span><span>Firebase</span></div></div>
+<div class="proj-item"><h3>Living Style Guide</h3><p>跨项目设计令牌中枢,单一事实源。</p><div class="proj-tags"><span>CSS</span><span>Design System</span></div></div>
+<div class="proj-item"><h3>Ship-it 工作流</h3><p>契约驱动的开发发布流程引擎。</p><div class="proj-tags"><span>Spec-first</span><span>CI/CD</span></div></div>
+</div>
+</div>
+</section>
+
+<section class="skills" id="skills">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">03</span><h2>技能档案</h2><span class="sec-note">★ 08 磁吸 · 滚动逐行展开</span></div>
+<div class="skills-stage reveal" id="skillsStage">
+<div class="skill-row scrub-item"><div class="skill-ico breathe-ico">⚛</div><div class="skill-body"><h3>前端开发</h3><div class="skill-chips"><span>React</span><span>TypeScript</span><span>Vite</span><span>Tailwind</span></div></div></div>
+<div class="skill-row scrub-item"><div class="skill-ico breathe-ico">⚙</div><div class="skill-body"><h3>后端工程</h3><div class="skill-chips"><span>Node.js</span><span>Python</span><span>Firebase</span><span>PostgreSQL</span></div></div></div>
+<div class="skill-row scrub-item"><div class="skill-ico breathe-ico">🤖</div><div class="skill-body"><h3>AI 应用</h3><div class="skill-chips"><span>LLM 编排</span><span>RAG</span><span>Agent</span><span>Prompt 工程</span></div></div></div>
+<div class="skill-row scrub-item"><div class="skill-ico breathe-ico">🔧</div><div class="skill-body"><h3>工程效能</h3><div class="skill-chips"><span>CI/CD</span><span>契约驱动</span><span>监控</span></div></div></div>
+<div class="skill-row scrub-item"><div class="skill-ico breathe-ico">📊</div><div class="skill-body"><h3>数据可视化</h3><div class="skill-chips"><span>D3.js</span><span>ECharts</span><span>Canvas</span></div></div></div>
+</div>
+</div>
+</section>
+
+<section class="edu-honors" id="edu-honors">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">04</span><h2>教育与荣誉</h2></div>
+<div class="eh-grid stagger">
+<div class="eh-card"><h3>计算机科学硕士</h3><p>某 985 高校 · 2014 — 2016</p></div>
+<div class="eh-card"><h3>优秀毕业生</h3><p>校级 · 2016</p></div>
+<div class="eh-card"><h3>三星年度创新奖</h3><p>2020</p></div>
+<div class="eh-card"><h3>多项专利</h3><p>分布式系统领域</p></div>
+</div>
+</div>
+</section>
+
+<section class="off-duty" id="off-duty">
+<div class="inner">
+<div class="sec-head reveal"><span class="sec-num">05</span><h2>兴趣爱好</h2></div>
+<div class="od-list stagger">
+<div class="od-item"><div class="emo">📷</div><h3>摄影</h3><p>街头与人文</p></div>
+<div class="od-item"><div class="emo">☕</div><h3>咖啡</h3><p>手冲爱好者</p></div>
+<div class="od-item"><div class="emo">🏃</div><h3>跑步</h3><p>半马 PB 1:52</p></div>
+</div>
+</div>
+</section>
+
+<footer class="footer" id="contact">
+<h2>联系我</h2>
+<p>邮箱:hello@example.com · 微信:zxz_resume</p>
+</footer>
+
+<div class="console" style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100;width:min(760px,calc(100% - 32px));background:rgba(61,53,41,.95);color:#fffdf8;border-radius:18px;padding:14px 18px;box-shadow:0 8px 32px rgba(0,0,0,.18);font-size:13px">
+<div style="font-size:11px;color:var(--accent-soft);letter-spacing:.06em;margin-bottom:10px;font-weight:600">▼ 控制台 · 跳转到达后统一直接显示成品(无涌出);下面选项只影响"手动滚动浏览"时区块是否每次都播进场动画</div>
+<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+<label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer"><input type="radio" name="mode" value="replay" checked style="accent-color:var(--accent);width:16px;height:16px"><span style="color:#fffdf8;font-weight:600">滚动时每次都播</span><span style="color:rgba(255,253,248,.55);font-size:11.5px">手动滚到→区块涌出进场</span></label>
+<label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer"><input type="radio" name="mode" value="noreplay" style="accent-color:var(--accent);width:16px;height:16px"><span style="color:#fffdf8;font-weight:600">滚动时只播一次</span><span style="color:rgba(255,253,248,.55);font-size:11.5px">手动滚到→第一次播,之后直接显示</span></label>
+<div style="width:1px;height:24px;background:rgba(255,253,248,.2)"></div>
+<button id="toggleScrub" style="font-family:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;border:none;background:var(--accent);color:#fff;cursor:pointer">磁吸:开</button>
+<button id="goSkills" style="font-family:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;border:none;background:var(--accent);color:#fff;cursor:pointer">跳到技能档案</button>
+<button id="goAbout" style="font-family:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;border:1px solid rgba(255,253,248,.3);background:transparent;color:#fffdf8;cursor:pointer">跳到关于我</button>
+<button id="reduce" style="font-family:inherit;font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 16px;border:1px solid rgba(255,253,248,.3);background:transparent;color:#fffdf8;cursor:pointer">减弱动效</button>
+</div>
+</div>
+
+<script>
+var SCROLL_REPLAY_EVERY=true; /* true=手动滚动每次进入都播;false=只首次播,之后直接显示 */
+var REDUCE=false;
+var SCRUB_OFF=false; /* true=技能档案不用磁吸,改用和其他区块一样的淡入 */
+var suppressIO=false; /* 跳转期间挂起 IO,沿途区块不触发动画,避免"闪一下再加载" */
+
+window.addEventListener('load',function(){document.body.classList.add('hero-loaded');});
+
+/* 每次"进入视口"都重播,"完全离开视口"才重置 → 反复上下滚每次都有动画 */
+var seenKeys={};
+var io=new IntersectionObserver(function(es){
+  if(suppressIO)return; /* 跳转期间不触发沿途动画 */
+  es.forEach(function(e){
+    var el=e.target;
+    var key=el.dataset.key||(el.dataset.key='k'+Math.random().toString(36).slice(2,7));
+    if(e.intersectionRatio>=0.2){
+      if(SCROLL_REPLAY_EVERY||!seenKeys[key]){
+        el.classList.add('in');
+        seenKeys[key]=true;
+      }
+    }else if(e.intersectionRatio===0){
+      if(SCROLL_REPLAY_EVERY){el.classList.remove('in');} /* 每次都播模式:完全离开才重置 */
+    }
+  });
+},{threshold:[0,0.2]});
+document.querySelectorAll('.reveal,.stagger,.breathe-in').forEach(function(el){io.observe(el);});
+
+/* ===== 08 磁吸:修好的公式,保证全部能显示 ===== */
+var skillsStage=document.getElementById('skillsStage');
+var scrubItems=Array.prototype.slice.call(skillsStage.querySelectorAll('.scrub-item'));
+var N=scrubItems.length;
+var STEP=0.12;
+var DENOM=1-(N-1)*STEP; /* p=1 时最后一行恰好 = 1 */
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function updateScrub(){
+  if(REDUCE||SCRUB_OFF){scrubItems.forEach(function(it){it.style.opacity=1;it.style.transform='none';});return;}
+  var rect=skillsStage.getBoundingClientRect();
+  var vh=window.innerHeight;
+  /* 以"区块中心"为锚(视觉中心),不再是区块顶部:
+     p=0:区块中心在视口 88%(刚进入视野下方)
+     p=1:区块中心在视口 38%(接近视线中央,内容正在眼前展开完)
+     这样展开完毕时区块正好在眼睛看着的位置,不会"内容上去了才加载完" */
+  var cy=rect.top+rect.height/2;
+  var p=clamp((vh*0.88-cy)/(vh*0.5),0,1);
+  scrubItems.forEach(function(it,i){
+    var lp=clamp((p-i*STEP)/DENOM,0,1);
+    it.style.opacity=lp;
+    it.style.transform='translateY('+((1-lp)*40)+'px)';
+  });
+}
+/* rAF 节流:一帧最多算一次,高频滚动不卡 */
+var scrubRAF=null;
+function schedScrub(){if(scrubRAF)return;scrubRAF=requestAnimationFrame(function(){scrubRAF=null;updateScrub();});}
+window.addEventListener('scroll',schedScrub,{passive:true});
+window.addEventListener('resize',schedScrub);
+updateScrub();
+
+/* ===== 导航跳转:两条大白话 ===== */
+function scrollToSec(id){
+  var tgt=document.getElementById(id);
+  if(!tgt)return;
+  /* 挂起 IO:平滑滚动途中沿途区块不触发动画,避免"闪一下再加载" */
+  suppressIO=true;
+  
+  /* 跳转的核心原则:到达时目标是"静止成品",绝不再涌出/生长。
+     所以无论哪种模式,出发前就把目标设成最终态,滚到时已是成品,零跳变。 */
+  tgt.classList.add('in');
+  tgt.querySelectorAll('.reveal,.stagger,.breathe-in').forEach(function(el){el.classList.add('in');});
+  if(id==='skills'&&!SCRUB_OFF){scrubItems.forEach(function(it){it.style.opacity=1;it.style.transform='none';});}
+  
+  tgt.scrollIntoView({behavior:'smooth',block:'start'});
+  
+  /* 滚动结束后只恢复 IO(让后续手动滚动恢复正常),不再重播目标 */
+  function onDone(){
+    window.removeEventListener('scrollend',onDone);
+    clearTimeout(fallback);
+    suppressIO=false;
+  }
+  var fallback=setTimeout(onDone,1200);
+  if('onscrollend'in window){
+    window.addEventListener('scrollend',onDone,{once:true});
+  }
+}
+
+function replaySection(tgt,id){
+  /* 普通 reveal/stagger/breathe:重置 in 类再加 */
+  tgt.querySelectorAll('.reveal,.stagger,.breathe-in').forEach(function(el){
+    el.classList.remove('in');
+    void el.offsetWidth;
+    el.classList.add('in');
+  });
+  /* 技能档案 scrub:用 rAF 逐行点亮(不依赖滚动,跳转也能看到展开) */
+  if(id==='skills'){
+    var start=null,dur=900;
+    scrubItems.forEach(function(it){it.style.opacity=0;it.style.transform='translateY(40px)';});
+    function step(ts){
+      if(!start)start=ts;
+      var p=clamp((ts-start)/dur,0,1);
+      scrubItems.forEach(function(it,i){
+        var lp=clamp((p-i*STEP)/DENOM,0,1);
+        it.style.opacity=lp;
+        it.style.transform='translateY('+((1-lp)*40)+'px)';
+      });
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+}
+
+document.querySelectorAll('[data-nav]').forEach(function(a){
+  a.addEventListener('click',function(e){
+    e.preventDefault();
+    var href=a.getAttribute('href');
+    if(href&&href.charAt(0)==='#')scrollToSec(href.slice(1));
+  });
+});
+
+document.getElementsByName('mode').forEach(function(r){
+  r.addEventListener('change',function(){SCROLL_REPLAY_EVERY=this.value==='replay';});
+});
+document.getElementById('goSkills').addEventListener('click',function(){scrollToSec('skills');});
+document.getElementById('toggleScrub').addEventListener('click',function(){
+  SCRUB_OFF=!SCRUB_OFF;
+  this.textContent=SCRUB_OFF?'磁吸:关':'磁吸:开';
+  this.style.background=SCRUB_OFF?'transparent':'var(--accent)';
+  this.style.color=SCRUB_OFF?'#fffdf8':'#fff';
+  this.style.border=SCRUB_OFF?'1px solid rgba(255,253,248,.3)':'none';
+  if(SCRUB_OFF){
+    /* 关磁吸:技能行变成普通淡入(随 IO 触发,和其他区块一样) */
+    skillsStage.classList.add('in');
+    scrubItems.forEach(function(it){it.classList.add('scrub-off');});
+  }else{
+    skillsStage.classList.remove('in');
+    scrubItems.forEach(function(it){it.classList.remove('scrub-off');});
+    updateScrub();
+  }
+});
+document.getElementById('goAbout').addEventListener('click',function(){scrollToSec('about');});
+document.getElementById('reduce').addEventListener('click',function(){
+  REDUCE=!REDUCE;
+  document.body.classList.toggle('reduce',REDUCE);
+  this.textContent=REDUCE?'恢复动效':'减弱动效';
+  if(REDUCE)updateScrub();
+});
+
+var navLinks=Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
+window.addEventListener('scroll',function(){
+  var cur='';
+  document.querySelectorAll('section,footer').forEach(function(sec){
+    var r=sec.getBoundingClientRect();
+    if(r.top<=120&&r.bottom>120)cur=sec.id;
+  });
+  navLinks.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+cur);});
+},{passive:true});
+</script>
+</body>
+</html>
