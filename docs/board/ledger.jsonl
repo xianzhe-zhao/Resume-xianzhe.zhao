@@ -1,0 +1,14 @@
+{"at": "2026-12-10T14:07:38+08:00", "type": "round", "by": "lead", "spec": "docs/specs/2026-12-10-page-view-stats.md", "note": ""}
+{"at": "2026-12-10T14:16:50+08:00", "type": "gate", "by": "gate", "name": "check_spec --stage draft", "stage": "draft", "step": 1, "exit": 0, "log": "docs/specs/2026-12-10-page-view-stats.md"}
+{"at": "2026-12-10T14:17:04+08:00", "type": "ring", "by": "lead", "id": 1, "state": "done", "gate": "check_spec draft PASS", "elapsed": "~25m", "note": ""}
+{"at": "2026-12-10T14:17:07+08:00", "type": "ring", "by": "lead", "id": 2, "state": "active", "gate": "check_spec draft PASS", "elapsed": "", "note": ""}
+{"at": "2026-12-10T14:17:28+08:00", "type": "decision", "by": "user", "id": "D-1", "step": null, "question": "统计口径、存储介质、展示位置、爬虫过滤", "options": [], "chosen": "PV打开次数 / data/stats.json / admin新tab / 过滤爬虫", "rationale": "R1-R2 用户逐项确认；项目无数据库，沿用JSON文件架构", "evidence": ["docs/specs/2026-12-10-page-view-stats.md"], "reversible": true}
+{"at": "2026-12-10T14:35:30+08:00", "type": "gate", "by": "gate", "name": "check_spec --stage spec", "stage": "spec", "step": 2, "exit": 0, "log": "docs/specs/2026-12-10-page-view-stats.md"}
+{"at": "2026-12-10T14:35:40+08:00", "type": "ring", "by": "lead", "id": 2, "state": "done", "gate": "check_spec --stage spec PASS", "elapsed": "~30m", "note": ""}
+{"at": "2026-12-10T14:35:45+08:00", "type": "ring", "by": "lead", "id": 3, "state": "active", "gate": "", "elapsed": "", "note": ""}
+{"at": "2026-12-10T14:35:50+08:00", "type": "decision", "by": "user", "id": "D-2", "step": null, "question": "契约签约", "options": [], "chosen": "签约（用户发送「签约」）", "rationale": "J1 第2版 PASS，draft 闸门 0 错误，sign_hash 99a75e06", "evidence": ["docs/specs/2026-12-10-page-view-stats.md"], "reversible": true}
+{"at": "2026-12-10T14:36:00+08:00", "type": "role_dispatch", "by": "lead", "role": "后端开发", "scope": "server.js 计数与 /api/stats；scripts/ci-deploy.sh rsync 排除；.gitignore", "source": "new_missing", "reason": "Step 3 编码"}
+{"at": "2026-12-10T14:36:10+08:00", "type": "role_dispatch", "by": "lead", "role": "前端开发", "scope": "public/admin.js 统计 tab；public/admin.css .stats-* 类", "source": "new_missing", "reason": "Step 3 编码"}
+{"at": "2026-12-10T14:40:30+08:00", "type": "gate", "by": "gate", "name": "check_roles --stage start", "stage": "start", "step": 3, "exit": 0, "log": "docs/reviews/2026-12-10-auditor-patrol.md"}
+{"at": "2026-12-10T15:02:00+08:00", "type": "ring", "by": "lead", "id": 3, "state": "done", "gate": "node --check server.js/admin.js EXIT=0; start gate PASS", "elapsed": "~25m", "note": ""}
+{"at": "2026-12-10T15:02:10+08:00", "type": "ring", "by": "lead", "id": 4, "state": "active", "gate": "", "elapsed": "", "note": ""}
