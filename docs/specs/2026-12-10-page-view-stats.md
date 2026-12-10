@@ -326,7 +326,7 @@ accepted_items: ""
 | C6 | `test_c6_admin_tab` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0 + `node tmp/pv-ui-verify.mjs` exit 0（53/53）；报告 §3 第 57 行 |
 | C7 | `test_c7_stats_display` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0 + headless Chrome 数值断言 53/53；报告 §3 第 58 行 |
 | C8 | `test_c8_visual_spec` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0 + `getComputedStyle` 实测（gap 12px、卡高 83.7px、行高 48.2px、条高 6px、375px 2×2）；报告 §3 第 59 行 |
-| C9 | `test_c9_deploy_exclude` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0（静态断言 `--exclude` 在 rsync 命令块内）；测试环境部署已由 CI run 48500577479 `Deploy to Test` success（headSha 5057665，健康检查 `/ai` = 200）验证；A8 运行时数字受开发机网络边界限制未观测（见 §9 末行）；报告 §3 第 60 行 |
+| C9 | `test_c9_deploy_exclude` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0（静态断言 `--exclude` 在 rsync 命令块内）；测试环境部署已由 CI run 48509382294 `Deploy to Test` success（headSha 438aa005，健康检查 `/ai` = 200）验证；A8 运行时数字受开发机网络边界限制未观测（见 §9 末行）；报告 §3 第 60 行 |
 | C10 | `test_c10_zero_deps_no_regression` | `test/test.py` | ✅ PASS | 机器：`python -X utf8 test/test.py` exit 0（304 既有用例 + 10 新增全绿）；报告 §3 第 61 行 |
 
 - 测试报告：`docs/reviews/2026-12-10-test-report.md`
@@ -334,4 +334,4 @@ accepted_items: ""
 - 审查报告：`docs/reviews/2026-12-10-security.md`（代码安全员 PASS，P0=0/P1=0）、`docs/reviews/2026-12-10-referee-J3.md`（裁判员 J3）、`docs/reviews/2026-12-10-auditor.md`（监察员汇总）
 - 核销率：10/10（10 条款全部 ✅；SKIP=0，退出码 0 非假绿）
 - 分级回归：核心功能清单 6 项全 PASS（四版本页 / 数据 API / 静态资源 / admin 鉴权保存 / 打印 PDF 64/64 / 访问统计 10 用例 + UI 53/53）；报告 `docs/reviews/2026-12-10-test-report.md` §1
-- A8 边界：测试环境部署已由 CI run 48500577479 `Deploy to Test` success 验证（headSha 5057665，健康检查 `/ai` = 200）；「部署后统计数字不清零」的运行时数字受开发机网络边界限制（内网 192.168.50.100:3002 不可达、SSH 超时）未观测，待用户验收时在内网抽查或 Step 8 生产部署后观察
+- A8 边界：测试环境部署已由 CI run 48509382294 `Deploy to Test` success 验证（headSha 438aa005，健康检查 `/ai` = 200）；「部署后统计数字不清零」的运行时数字受开发机网络边界限制（内网 192.168.50.100:3002 不可达、SSH 超时）未观测，待用户验收时在内网抽查或 Step 8 生产部署后观察
