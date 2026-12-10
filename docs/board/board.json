@@ -9,16 +9,16 @@
     "track": "",
     "mode": "",
     "issue": "",
-    "updated": "2026-12-10T15:02:10+08:00",
+    "updated": "2026-12-10T16:03:00+08:00",
     "rounds": 2
   },
   "current": {
-    "step": 4,
-    "name": "测试两支柱",
+    "step": 6,
+    "name": "用户验收",
     "gate": "",
-    "gate_state": "PENDING",
+    "gate_state": "PASS",
     "elapsed": "",
-    "next": "契约核销"
+    "next": "版本 + PR"
   },
   "conflicts": [],
   "rings": [
@@ -49,23 +49,23 @@
     {
       "id": 4,
       "name": "测试两支柱",
-      "state": "active",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "test.py 314/0/0 + UI 53/53 + print 64/64",
+      "elapsed": "~35m",
       "note": ""
     },
     {
       "id": 5,
       "name": "契约核销",
-      "state": "pending",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "check_spec verify + check_roles verify PASS",
+      "elapsed": "~15m",
       "note": ""
     },
     {
       "id": 6,
       "name": "用户验收",
-      "state": "pending",
+      "state": "active",
       "gate": "",
       "elapsed": "",
       "note": ""
@@ -122,6 +122,42 @@
       "at": "2026-12-10T14:40:30+08:00",
       "log": "docs/reviews/2026-12-10-auditor-patrol.md",
       "result": "PASS"
+    },
+    {
+      "name": "test.py full suite 314/0/0",
+      "stage": "test",
+      "step": 4,
+      "exit": 0,
+      "at": "2026-12-10T16:02:00+08:00",
+      "log": "docs/reviews/2026-12-10-test-report.md",
+      "result": "PASS"
+    },
+    {
+      "name": "check_spec --stage verify",
+      "stage": "verify",
+      "step": 5,
+      "exit": 0,
+      "at": "2026-12-10T16:02:20+08:00",
+      "log": "docs/specs/2026-12-10-page-view-stats.md",
+      "result": "PASS"
+    },
+    {
+      "name": "check_roles --stage verify",
+      "stage": "verify",
+      "step": 5,
+      "exit": 0,
+      "at": "2026-12-10T16:02:30+08:00",
+      "log": "docs/reviews/2026-12-10-referee-J3.md",
+      "result": "PASS"
+    },
+    {
+      "name": "Deploy to Test workflow success",
+      "stage": "deploy-test",
+      "step": 6,
+      "exit": 0,
+      "at": "2026-12-10T16:02:55+08:00",
+      "log": "docs/deploy-runbook.md",
+      "result": "PASS"
     }
   ],
   "decisions": [
@@ -157,16 +193,40 @@
   "patrol": [],
   "pauses": [],
   "reviews": [],
-  "tests": [],
+  "tests": [
+    {
+      "at": "2026-12-10T16:03:00+08:00",
+      "type": "test",
+      "by": "tester",
+      "clauses": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ],
+      "cases": 10,
+      "fail": 0,
+      "skip": 0,
+      "report": "docs/reviews/2026-12-10-test-report.md",
+      "pass": 314,
+      "_line": 22
+    }
+  ],
   "blocks": [],
   "blocks_closed": [],
   "backlog": [],
   "backlog_closed": [],
   "stats": {
-    "events": 14,
-    "done": 3,
+    "events": 22,
+    "done": 5,
     "total": 9,
-    "gates": 3,
+    "gates": 7,
     "decisions": 2
   },
   "recent": [
@@ -314,6 +374,98 @@
       "gate": "",
       "elapsed": "",
       "note": ""
+    },
+    {
+      "at": "2026-12-10T16:02:00+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "test.py full suite 314/0/0",
+      "stage": "test",
+      "step": 4,
+      "exit": 0,
+      "log": "docs/reviews/2026-12-10-test-report.md"
+    },
+    {
+      "at": "2026-12-10T16:02:10+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 4,
+      "state": "done",
+      "gate": "test.py 314/0/0 + UI 53/53 + print 64/64",
+      "elapsed": "~35m",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T16:02:20+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "check_spec --stage verify",
+      "stage": "verify",
+      "step": 5,
+      "exit": 0,
+      "log": "docs/specs/2026-12-10-page-view-stats.md"
+    },
+    {
+      "at": "2026-12-10T16:02:30+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "check_roles --stage verify",
+      "stage": "verify",
+      "step": 5,
+      "exit": 0,
+      "log": "docs/reviews/2026-12-10-referee-J3.md"
+    },
+    {
+      "at": "2026-12-10T16:02:40+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 5,
+      "state": "done",
+      "gate": "check_spec verify + check_roles verify PASS",
+      "elapsed": "~15m",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T16:02:50+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 6,
+      "state": "active",
+      "gate": "",
+      "elapsed": "",
+      "note": ""
+    },
+    {
+      "at": "2026-12-10T16:02:55+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "Deploy to Test workflow success",
+      "stage": "deploy-test",
+      "step": 6,
+      "exit": 0,
+      "log": "docs/deploy-runbook.md"
+    },
+    {
+      "at": "2026-12-10T16:03:00+08:00",
+      "type": "test",
+      "by": "tester",
+      "clauses": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ],
+      "cases": 10,
+      "fail": 0,
+      "skip": 0,
+      "report": "docs/reviews/2026-12-10-test-report.md",
+      "pass": 314
     }
   ]
 }
