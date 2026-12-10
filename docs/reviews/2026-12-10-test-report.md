@@ -242,3 +242,44 @@
 **gz 重打包校验（复跑版本）**：明文 `test/test.py` 107329 B / sha256 `4316e23e…`；`test/test.py.gz` 32615 B / sha256 `371cac40…`；`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**；自反用例 `test_c9_assets_gz_sync` 在复跑日志中为 `✓`。
 
 **结论**：版本号断言已同步到 1.13.0，CI 5 项失败全部转绿，无回归、无 SKIP；本报告结论维持 **PASS**。
+
+## 13. 测试环境（C12）
+
+> 本节为 `check_roles --stage accept` C12 要求的环境声明；以下每条均为本机**实测**（2026-12-10，Windows 10.0.26200 / PowerShell 7.7.0），命令与输出如实记录。
+
+### 13.1 Playwright 路径与版本（实测）
+
+| 检查命令 | 实测输出 | 结论 |
+|---|---|---|
+| `Get-Command playwright` | `playwright.exe` → `C:\Users\xianzhe.zhao\AppData\Local\Programs\Python\Python311\Scripts\playwright.exe` | 本机存在 Python Playwright CLI |
+| `playwright --version` / `python -m playwright --version` | `Version 1.64.1` / `Version 1.64.1` | Playwright 版本 1.64.1（`pip show playwright` → Version: 1.64.1，Location `C:\Users\xianzhe.zhao\AppData\Local\Programs\Python\Python311\Lib\site-packages`） |
+| `Test-Path "$env:LOCALAPPDATA\ms-playwright"` | `True`；目录含 `chromium-1248`、`chromium_headless_shell-1248`、`ffmpeg-1013`、`winldd-1007` | Playwright 浏览器缓存路径存在（Chromium build 1248） |
+| `npm ls -g playwright` / `npm ls playwright`（项目内） | `(empty)` / `(empty)` | npm 侧无 Playwright 依赖 |
+| `Test-Path node_modules\playwright` / `Test-Path node_modules` | `False` / `False` | 项目未安装 node_modules（零依赖） |
+| `package.json` 的 `dependencies` / `devDependencies` | `null` / `null` | 项目零 npm 依赖（P4 约束） |
+| `npx --no-install playwright --version` | `Version 1.65.2` | 命中 npm npx 缓存 `D:\project\npm-cache\_npx\e41f203b7505f1fb\node_modules\playwright`（1.65.2），非项目依赖 |
+
+**Playwright 结论**：本机 Python Playwright 1.64.1 已安装、Chromium 缓存存在；但**本项目未把 Playwright 接入本 spec 的测试链路**——CI 门禁 `test/test.py` 全文 `playwright` 引用数 = **0**（实测 `Select-String` 计数），`package.json` 零依赖、无 `node_modules`、无 Playwright 配置文件；历史 `test/test_animation_polish.py`（2026-12-02 spec）虽用 Python Playwright，但不属于本 spec 的验收路径，本次未运行。
+
+### 13.2 版本号（实测）
+
+- Node：`node -v` → **v26.13.1**；npm：`npm -v` → **11.20.0**
+- Python：`python --version` → **Python 3.11.9**；Python Playwright：**1.64.1**
+- PowerShell：`$PSVersionTable.PSVersion` → **7.7.0**；OS：`Microsoft Windows NT 10.0.26200.0`
+- 测试脚本：`test/test.py`（纯 Python 标准库，本 spec 全量门禁）、`test/cdp-print.mjs`（Node 内置 WebSocket，零 npm 依赖）、`tmp/pv-ui-verify.mjs`（Node + CDP）
+
+### 13.3 浏览器版本与启动方式（实测）
+
+- Chrome：`C:\Program Files\Google\Chrome\Application\chrome.exe`，`VersionInfo.ProductVersion` → **155.0.8059.80**（UI 验证实际使用）
+- Edge（备用）：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`，`VersionInfo.ProductVersion` → **158.0.4370.61**
+- 实际启动方式（`tmp/pv-ui-verify.mjs:59-62`）：`chrome.exe --headless=new --remote-debugging-port=0 --user-data-dir=<临时目录> --no-first-run --no-default-browser-check --mute-audio --hide-scrollbars --force-color-profile=srgb --window-size=1440,1000 about:blank`，经 CDP WebSocket（`Target.createTarget` / `Target.attachToTarget`）驱动；`test/cdp-print.mjs` 使用同一 Chrome headless 方式（端口 3998）。
+- 断言方式：`Runtime.evaluate` + `getComputedStyle()` / `getBoundingClientRect()` 数值断言；截图用 `Page.captureScreenshot`（`tmp/screenshots/pv-stats-desktop-1440.png`、`tmp/screenshots/pv-stats-narrow-375.png`）。
+
+### 13.4 是否降级
+
+**降级：是**（本 spec 的 UI 验证）。
+
+- 降级依据：spec 降级声明 `docs/specs/2026-12-10-page-view-stats.md:140`「Playwright 未接入本项目 → UI 验证降级为…」。
+- 实测证据（命令）：`npm ls playwright`（项目）→ `(empty)`；`Test-Path node_modules\playwright` → `False`；`package.json` dependencies/devDependencies 均为 `null`（零依赖 P4）；`test/test.py` 中 `playwright` 引用数 = 0。
+- 实际替代方案：headless Chrome **CDP**（Chrome 155.0.8059.80）+ `getComputedStyle` / `getBoundingClientRect` 数值断言 + `Page.captureScreenshot` 截图；执行日志 `tmp/pv-ui-verify.log` **53/53 PASS（exit 0）**，截图路径见 §7。
+- 降级影响：无 Playwright 内置断言/追踪能力；已用 CDP 数值断言补足（KPI gap 12px、卡高 83.7px、行高 48.2px、占比条 6px、窄屏 2×2、无横向溢出等），精度以实测数值为准；截图已人工核对（§7）。
