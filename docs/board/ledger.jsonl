@@ -24,3 +24,4 @@
 {"at": "2026-12-10T16:45:30+08:00", "type": "gate", "by": "gate", "name": "check_roles --stage verify (J4 整改后终态)", "stage": "verify", "step": 5, "exit": 0, "log": "docs/reviews/2026-12-10-auditor-patrol.md"}
 {"at": "2026-12-10T16:46:00+08:00", "type": "gate", "by": "gate", "name": "Deploy to Test workflow success (rebase 后)", "stage": "deploy-test", "step": 6, "exit": 0, "log": "docs/deploy-runbook.md"}
 {"at": "2026-12-10T16:46:30+08:00", "type": "review", "by": "referee", "role": "referee", "stage": "J4", "verdict": "BLOCK", "report": "docs/reviews/2026-12-10-referee-J4.md"}
+{"at": "2026-12-10T17:00:00+08:00", "type": "review", "by": "referee", "role": "referee", "stage": "J4", "verdict": "PASS", "report": "docs/reviews/2026-12-10-referee-J4.md"}
