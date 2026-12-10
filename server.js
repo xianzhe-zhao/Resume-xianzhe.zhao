@@ -27,6 +27,7 @@ const HOST = process.env.HOST || '127.0.0.1'; // 默认只监听本地，通过�
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const DATA_FILE = path.join(__dirname, 'data', 'resume.json');
 const INTERVIEW_FILE = path.join(__dirname, 'data', 'interview.json');
+const STATS_FILE = path.join(__dirname, 'data', 'stats.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 // 安全检查：必须设置强密码
@@ -174,6 +175,111 @@ function saveData(data) {
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
   fs.renameSync(tmp, DATA_FILE); // 原子写
 }
+
+/* ---------- 访问统计（PV，落盘 data/stats.json）----------
+   纯 Node.js 实现：模块级内存缓存 statsCache + 每次计数原子落盘（tmp + rename）。
+   统计读写异常只记 [STATS] 服务端日志，绝不影响页面响应（C1 失败行为）。 */
+// 常见爬虫 / 预取 UA 关键字：命中任一即不计数（C2）
+const BOT_UA_KEYWORDS = ['bot', 'spider', 'crawler', 'preview', 'headless', 'facebookexternalhit', 'slurp', 'bingpreview'];
+
+// 北京时间（UTC+8）日期键 YYYY-MM-DD：先加 8 小时再取 UTC 年月日，不依赖服务器本地时区（C3）
+// offsetDays：0 = 今日、1 = 昨日，以此类推（用于近 7 天 / 近 30 天求和）
+function dateKeyBeijing(offsetDays) {
+  const ms = Date.now() + 8 * 3600 * 1000 - (offsetDays || 0) * 24 * 3600 * 1000;
+  const d = new Date(ms);
+  const m = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  return d.getUTCFullYear() + '-' + (m < 10 ? '0' + m : String(m)) + '-' + (day < 10 ? '0' + day : String(day));
+}
+
+// 空统计结构：四个版本固定存在，days 为空（C5 不变式：pages 始终四项）
+function emptyStats() {
+  const pages = {};
+  for (const key of VERSIONS) pages[key] = { days: {} };
+  return { version: 1, pages: pages, updatedAt: '' };
+}
+
+// 归一化：pages 缺失 / 类型错误 → 整体空结构；单个版本损坏 → 该版本清空；非法日计数丢弃（C4 + §7）
+function normalizeStats(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.pages || typeof raw.pages !== 'object' || Array.isArray(raw.pages)) {
+    return emptyStats();
+  }
+  const stats = emptyStats();
+  stats.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : '';
+  for (const key of VERSIONS) {
+    const page = raw.pages[key];
+    if (!page || typeof page !== 'object' || !page.days || typeof page.days !== 'object' || Array.isArray(page.days)) continue;
+    const days = {};
+    for (const dk of Object.keys(page.days)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) continue; // 只保留合法日期键
+      const n = page.days[dk];
+      if (typeof n === 'number' && isFinite(n) && n >= 0) days[dk] = Math.floor(n);
+    }
+    stats.pages[key].days = days;
+  }
+  return stats;
+}
+
+// 原子写统计文件（复用 saveData 的 tmp + rename 模式，C4）
+function writeStats(stats) {
+  const dir = path.dirname(STATS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmp = STATS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(stats, null, 2), 'utf8');
+  fs.renameSync(tmp, STATS_FILE);
+}
+
+// 启动时载入统计：文件不存在 / JSON 损坏 / 结构不符都归一为空结构，损坏时覆盖写一次（C4）
+function loadStats() {
+  try {
+    if (!fs.existsSync(STATS_FILE)) return emptyStats();
+    let raw;
+    try {
+      raw = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
+    } catch (e) {
+      console.error('[STATS] 文件损坏，按空结构重建: ' + e.message);
+      const empty = emptyStats();
+      try { writeStats(empty); } catch (e2) { console.error('[STATS] 写入失败: ' + e2.message); }
+      return empty;
+    }
+    const stats = normalizeStats(raw);
+    // 结构不符（pages 缺失 / 类型错误）：覆盖写一次，让文件回到合法形状
+    if (!raw || typeof raw !== 'object' || !raw.pages || typeof raw.pages !== 'object' || Array.isArray(raw.pages)) {
+      try { writeStats(stats); } catch (e3) { console.error('[STATS] 写入失败: ' + e3.message); }
+    }
+    return stats;
+  } catch (e) {
+    console.error('[STATS] 读取失败，按空结构处理: ' + e.message);
+    return emptyStats();
+  }
+}
+
+const statsCache = loadStats(); // 模块级内存缓存，重启后从文件恢复（C4）
+
+// 计数 +1 并原子落盘（C1 / C4）：写失败只记日志不抛出，页面照常返回 200
+function bumpStats(version) {
+  try {
+    if (!statsCache.pages[version]) statsCache.pages[version] = { days: {} };
+    const days = statsCache.pages[version].days;
+    const dk = dateKeyBeijing();
+    days[dk] = (Number(days[dk]) || 0) + 1;
+    statsCache.updatedAt = new Date().toISOString();
+    writeStats(statsCache);
+  } catch (e) {
+    console.error('[STATS] 写入失败: ' + e.message);
+  }
+}
+
+// 爬虫 / 预取 UA 判断：截断 512 字符转小写后匹配关键字（C2）；UA 缺失或为空按普通访客计数
+function isBotUA(ua) {
+  const s = String(ua || '').slice(0, 512).toLowerCase();
+  if (!s) return false;
+  for (const kw of BOT_UA_KEYWORDS) {
+    if (s.indexOf(kw) !== -1) return true;
+  }
+  return false;
+}
+
 function getSession(req) {
   const cookie = req.headers.cookie || '';
   const m = cookie.match(/resume_session=([^;]+)/);
@@ -326,7 +432,7 @@ function unpackVendored() {
 unpackVendored();
 
 /* ---------- 公共页面（注入数据）---------- */
-function servePublicPage(res, version) {
+function servePublicPage(res, version, ua, method) {
   const data = loadData();
   const realVer = data.versions[version] ? version : DEFAULT_VERSION;
   const payload = JSON.stringify({ base: data.base, version: data.versions[realVer], versionKey: realVer, allVersions: Object.keys(data.versions), en: data.en || null });
@@ -340,6 +446,10 @@ function servePublicPage(res, version) {
   let html = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
   // 用函数形式替换，防数据内容含 $& / $' / $` 等 replace 特殊模式被错误展开
   html = html.replace('/*__RESUME_DATA__*/', function () { return 'window.RESUME = ' + safePayload + ';'; });
+
+  // C1 / C2：写响应前计数 +1；仅 GET 计数（HEAD / POST 等仍返回页面但不计数），
+  // 爬虫 / 预取 UA 不计数，UA 缺失按普通访客计数
+  if (method === 'GET' && !isBotUA(ua)) bumpStats(realVer);
   
   const h = Object.assign({}, SECURITY_HEADERS, {
     'Content-Type': 'text/html; charset=utf-8',
@@ -539,13 +649,57 @@ async function handleRequest(req, res) {
     } catch (e) { return sendJSON(res, 400, { ok: false, error: '数据格式错误: ' + e.message }); }
   }
 
+  // 访问统计 API（需登录；C5）：未登录 401，已登录返回四版本 累计 / 今日 / 近 7 天 / 近 30 天
+  // 注意：必须放在下方 /api/* 405 兜底之前，否则会被统一 405 吞掉
+  if (p === '/api/stats' && req.method === 'GET') {
+    if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
+    try {
+      // label 取 resume.json 的 versions[key].label；读取失败回退版本键本身，不让 API 500
+      const labels = {};
+      try {
+        const data = loadData();
+        for (const key of VERSIONS) {
+          const v = data && data.versions ? data.versions[key] : null;
+          labels[key] = (v && typeof v.label === 'string' && v.label) ? v.label : key;
+        }
+      } catch (e) {
+        console.warn('[STATS] 读取版本名称失败，回退版本键: ' + e.message);
+        for (const key of VERSIONS) labels[key] = key;
+      }
+      const todayKey = dateKeyBeijing();
+      const pages = [];
+      for (const key of VERSIONS) {
+        const days = (statsCache.pages[key] && statsCache.pages[key].days) || {};
+        let total = 0;
+        for (const dk in days) {
+          const n = Number(days[dk]);
+          if (isFinite(n) && n > 0) total += n;
+        }
+        let last7 = 0;
+        for (let i = 0; i < 7; i++) last7 += Number(days[dateKeyBeijing(i)]) || 0;
+        let last30 = 0;
+        for (let i = 0; i < 30; i++) last30 += Number(days[dateKeyBeijing(i)]) || 0;
+        pages.push({ key: key, label: labels[key], total: total, today: Number(days[todayKey]) || 0, last7: last7, last30: last30 });
+      }
+      // 按 total 降序；total 相等时按 VERSIONS 固定顺序 ai / fullstack / erp / pm（C5）
+      pages.sort(function (a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        return VERSIONS.indexOf(a.key) - VERSIONS.indexOf(b.key);
+      });
+      return sendJSON(res, 200, { ok: true, data: { pages: pages, generatedAt: new Date().toISOString() } });
+    } catch (e) {
+      console.error('[STATS] 读取统计失败: ' + e.message); // 不回传文件路径 / 堆栈给客户端（C5）
+      return sendJSON(res, 500, { ok: false, error: '读取统计失败' });
+    }
+  }
+
   // C10：未匹配的 /api/* 路径或方法统一返回 JSON 405（不再 text 404）
   if (p.startsWith('/api/')) return sendJSON(res, 405, { ok: false, error: 'Method Not Allowed' });
 
   // 页面路由
   if (p === '/') { res.writeHead(302, { Location: '/' + DEFAULT_VERSION }); return res.end(); }
   if (['/it', '/test'].includes(p)) { res.writeHead(302, { Location: '/' + DEFAULT_VERSION }); return res.end(); }
-  if (VERSIONS.includes(p.slice(1))) return servePublicPage(res, p.slice(1));
+  if (VERSIONS.includes(p.slice(1))) return servePublicPage(res, p.slice(1), req.headers['user-agent'], req.method);
   if (p === '/admin') {
     const html = fs.readFileSync(path.join(PUBLIC_DIR, 'admin.html'), 'utf8');
     const h = Object.assign({}, SECURITY_HEADERS, {
