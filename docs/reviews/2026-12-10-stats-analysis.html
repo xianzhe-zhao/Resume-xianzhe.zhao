@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简历页面访问统计 — 方案分析与决策树</title>
+<style>
+  :root {
+    --bg: #faf5ec; --bg-soft: #f1e7d3; --surface: #fffdf8; --ink: #3d3529;
+    --muted: #6b5d49; --accent: #e08a3c; --accent-deep: #c26e24;
+    --accent-ink: #9a5518; --accent-soft: #f7e7cd; --line: #e8dcc4; --err: #a0453a;
+    --radius-sm: 10px; --radius: 16px; --radius-pill: 999px;
+    --shadow: 0 2px 14px rgba(61,53,41,.07);
+    --font: 'Jost', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font); font-size: 15px; line-height: 1.65;
+    color: var(--ink); background: var(--bg);
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  .demo-tag {
+    display: inline-block; margin-bottom: 14px; padding: 4px 12px;
+    font-size: 12px; font-weight: 600; color: var(--accent-ink);
+    background: var(--accent-soft); border-radius: var(--radius-pill);
+  }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  section {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 24px; margin-bottom: 18px;
+  }
+  h2 {
+    font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+    margin-bottom: 14px; padding-left: 12px; border-left: 3px solid var(--accent);
+    line-height: 1.3;
+  }
+  h3 { font-size: 14.5px; font-weight: 700; margin: 16px 0 8px; color: var(--accent-ink); }
+  p { margin-bottom: 10px; }
+  ul, ol { margin: 0 0 10px 22px; }
+  li { margin-bottom: 5px; font-size: 14.5px; }
+  code {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 13px; background: var(--bg-soft); padding: 1px 6px;
+    border-radius: 5px; color: var(--accent-ink);
+  }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--bg-soft); }
+  th:first-child { border-radius: var(--radius-sm) 0 0 0; }
+  th:last-child { border-radius: 0 var(--radius-sm) 0 0; }
+  tr:last-child td { border-bottom: none; }
+  .pick {
+    display: inline-block; padding: 2px 10px; font-size: 12px; font-weight: 700;
+    color: var(--surface); background: var(--accent); border-radius: var(--radius-pill);
+  }
+  .decision-tree {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: var(--radius-sm); padding: 18px 20px; margin: 12px 0;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 13px; line-height: 1.85; white-space: pre; overflow-x: auto;
+  }
+  .decision-tree .rec { color: var(--accent-ink); font-weight: 700; }
+  .note {
+    background: var(--accent-soft); border-radius: var(--radius-sm);
+    padding: 12px 16px; font-size: 14px; margin: 12px 0;
+  }
+  .risk td:first-child { font-weight: 600; }
+  .foot { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="demo-tag">方案分析产出物 · spec 附件 · 不进产物</span>
+  <h1>简历页面访问统计 — 方案分析与决策树</h1>
+  <p class="sub">范围清单：#34 · 日期 2026-12-10 · 轨道 feature · 形态 2 中改（团队模式）</p>
+
+  <section>
+    <h2>1. 现状查验（实际查证，非凭印象）</h2>
+    <ul>
+      <li><code>server.js</code> 579 行：页面路由 <code>VERSIONS = ['ai','fullstack','erp','pm']</code> 走 <code>servePublicPage()</code>；无任何统计路由、计数逻辑。</li>
+      <li><code>data/</code> 仅 <code>resume.json</code> + <code>interview.json</code>；项目没有数据库，纯 Node.js + JSON 文件、零依赖。</li>
+      <li><code>admin.js</code> 692 行：tab 只有「简历 / 面试题库」，无统计 UI；<code>admin.css</code> 暖色 8 区令牌齐备可复用。</li>
+      <li><code>scripts/ci-deploy.sh</code> 113-116 行：<code>rsync -a --delete</code> 全量同步，<code>data/</code> 未排除，统计文件会被部署清除。</li>
+      <li><code>public/app.js</code> 78KB（gz 入库，防火墙 36KB 限制）；<code>public/admin.js</code> 33801 字节（距 36KB 上限余量 3063 字节）。</li>
+      <li><code>test/test.py</code> 1217 行、Python 标准库、自启 3999 端口；部署真源为 <code>test/test.py.gz</code>。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. 选项对比（技术路线三选一）</h2>
+    <table>
+      <tr><th>选项</th><th>做法</th><th>优点</th><th>代价</th></tr>
+      <tr>
+        <td><strong>A 服务端计数</strong><br><span class="pick">推荐</span></td>
+        <td>server.js 在 <code>servePublicPage()</code> 返回页面前 +1</td>
+        <td>零前端改动；不碰 78KB 的 app.js gz 重打包；不受 JS 禁用/广告拦截影响</td>
+        <td>爬虫与预取需 UA 过滤，无法区分是否真实渲染</td>
+      </tr>
+      <tr>
+        <td><strong>B 前端上报</strong></td>
+        <td>app.js 加载后 <code>POST /api/track</code></td>
+        <td>只统计真实浏览器渲染；可带 referrer 区分来源</td>
+        <td>要改 78KB app.js 并重打包 gz，走防火墙 36KB 流程；JS 被拦截时漏计</td>
+      </tr>
+      <tr>
+        <td><strong>C 第三方统计</strong></td>
+        <td>接入 Umami / GA 等</td>
+        <td>功能全（UV/来源/设备/留存）</td>
+        <td>引入外部服务与隐私问题，违背零依赖与自托管原则，数据不在本地</td>
+      </tr>
+    </table>
+    <p>推荐 <strong>选项 A 服务端计数</strong>：个人简历访问量低，PV 精度足够；改动面最小且不动 gz 大文件。</p>
+  </section>
+
+  <section>
+    <h2>3. 决策树（按依赖顺序）</h2>
+    <div class="decision-tree">Q1 需要「真实浏览器渲染」精度吗？
+├─ 是 → 选项 B 前端上报（要改 78KB app.js + 重打包 gz）
+└─ 否（个人简历 PV 足够）→ 选项 A 服务端计数 <span class="rec">[推荐]</span>
+   Q2 存储介质？
+   ├─ 引入数据库 → SQLite（Node v26 内置可用，但对 4 个计数器属过度设计）
+   └─ 与现有 data 架构一致 → data/stats.json <span class="rec">[推荐]</span>
+      Q3 写盘时机？
+      ├─ 内存计数 + 定时刷盘 → 重启窗口内丢数、增加一致性复杂度
+      └─ 每次请求同步原子写（tmp + rename） <span class="rec">[推荐]</span>
+         Q4 部署后如何保留？
+         ├─ 不改部署 → rsync --delete 每次清空统计
+         └─ ci-deploy.sh rsync 加 --exclude='data/stats.json' <span class="rec">[推荐]</span>
+            Q5 时间口径？
+            ├─ 按服务器本地时区 → 服务器 UTC 时「今日」错位 8 小时
+            └─ 固定北京时间 UTC+8 计算日期键 <span class="rec">[推荐]</span>
+               Q6 展示位置？
+               ├─ 编辑页顶部加卡片 → 挤占编辑区
+               └─ 顶部新增「访问统计」tab（与「面试题库」并列） <span class="rec">[推荐]</span></div>
+  </section>
+
+  <section>
+    <h2>4. 理由</h2>
+    <ol>
+      <li>服务端计数把改动限制在 <code>server.js</code> 的路由层，避开 app.js（78KB）的 gz 重打包与防火墙流程。</li>
+      <li><code>data/stats.json</code> 与 <code>resume.json</code> 同架构，零依赖约束不变，运维只需备份一个文件。</li>
+      <li>个人简历 QPS 极低，每次请求同步原子写耗时 &lt;1ms；内存计数带来的丢数窗口不值得换这点性能。</li>
+      <li><code>ci-deploy.sh</code> 的 <code>rsync --delete</code> 会删掉目标端多余文件，必须显式 <code>--exclude</code> 才能跨部署累计。</li>
+      <li>日期键固定按北京时间（UTC+8）计算，避免服务器时区为 UTC 时「今日」与用户认知错位。</li>
+      <li>admin 新 tab 复用现有 <code>.ver-tab</code> 胶囊与 <code>.admin-card</code> 卡片，视觉与暖色 8 区一致。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. 危险假设与验证方式</h2>
+    <table class="risk">
+      <tr><th>假设</th><th>验证方式</th><th>结论</th></tr>
+      <tr>
+        <td>rsync --delete 会删除 stats.json</td>
+        <td>读 <code>scripts/ci-deploy.sh</code> 113-116 行，确认 data/ 未在排除列表</td>
+        <td>已确认：必须加 --exclude</td>
+      </tr>
+      <tr>
+        <td>admin.js 改动后不超 36KB 防火墙上限</td>
+        <td>当前 33801 字节，新增统计渲染预算 ≤2500 字节</td>
+        <td>已量：余量 3063 字节，可行</td>
+      </tr>
+      <tr>
+        <td>test.py 改动需重打包 gz</td>
+        <td>读 <code>docs/deploy-runbook.md</code> §2，部署真源为 test/test.py.gz</td>
+        <td>已确认：改完明文必须 gzip 重打包并校验</td>
+      </tr>
+      <tr>
+        <td>admin.css 令牌可直接复用</td>
+        <td>读 <code>public/admin.css</code> 15-42 行，暖色 8 区令牌齐全</td>
+        <td>已确认：新增 .stats-* 类只引用既有令牌</td>
+      </tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>6. 前端样式设计（演示页）</h2>
+    <p>统计 tab 的视觉设计已出独立演示页：<code>docs/specs/2026-12-10-page-view-stats-preview.html</code>。</p>
+    <p>设计要点：顶部 tab 复用胶囊；内容区两张卡片（访问总览 4 项 KPI + 各版本明细表）；占比用 6px 胶囊条形；数字 tabular-nums 等宽不抖动；窄屏 KPI 2×2、表格转卡片式。</p>
+  </section>
+
+  <p class="foot">本页是 spec 附件（方案分析产出物），不进入构建产物。</p>
+</div>
+</body>
+</html>
