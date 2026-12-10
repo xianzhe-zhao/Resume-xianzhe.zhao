@@ -35,10 +35,10 @@
 ## 2. 证据
 
 1. `test/test.py:1294` — 新增段标题 `[PV] 页面访问统计（spec 2026-12-10 #34，C1–C10）`，段范围 `test/test.py:1294-1582`；十条用例分别在 `test/test.py:1324`（C1）、`:1349`（C2）、`:1384`（C3）、`:1413`（C5）、`:1461`（C4）、`:1479`（C6）、`:1500`（C7）、`:1527`（C8）、`:1546`（C9）、`:1570`（C10）。测试辅助函数 `test/test.py:125-216`（`_pv_bj_date` / `_pv_read_stats` / `_pv_get_no_ua` / `_pv_start` / `_pv_stop` / `_pv_login` / `_pv_api_stats` 等）。
-2. `python -X utf8 test/test.py` → **exit 0**，`通过: 314   失败: 0   总计: 314`（P2-1 修复后复跑：2026-12-10T15:31:10+08:00 → 15:31:24+08:00，日志 `tmp/test-run-full.log` 412 行，0 个 `✗`）。
+2. `python -X utf8 test/test.py` → **exit 0**，`通过: 314   失败: 0   总计: 314`（版本号 1.13.0 同步复跑：2026-12-10T15:57:33+08:00 → 15:57:44+08:00，日志 `tmp/test-run-full.log` 412 行，0 个 `✗`；P2-1 修复后复跑见 §11）。
 3. `node tmp/pv-ui-verify.mjs` → **exit 0**，`通过: 53   失败: 0   总计: 53`（P2-1 修复后复跑：15:31:32 → 15:32:01，日志 `tmp/pv-ui-verify.log`，数值见 `tmp/pv-ui-result.json`）。
 4. `node tmp/cdp-print-run/test/cdp-print.mjs` → **exit 0**，`通过 64   失败 0   总计 64`（P2-1 修复后复跑：15:32:13 → 15:33:02，日志 `tmp/cdp-print-run.log`；临时副本运行，避免写真实 `data/`）。
-5. `test/test.py.gz` 重打包校验（Python 实测）：`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**；压缩字节 24666 → **32614**（P2-1 复跑前 32348）；见 §8。
+5. `test/test.py.gz` 重打包校验（Python 实测）：`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**；压缩字节 24666 → **32615**（P2-1 复跑版 32614）；见 §8。
 6. 实现证据（只读核对，非本角色改动）：`server.js:435` `function servePublicPage(res, version, ua, method)`；`server.js:452` `if (method === 'GET' && !isBotUA(ua)) bumpStats(realVer);`（P2-1 修复：方法必须 GET）；`server.js:702` 页面路由传 `req.method`；`server.js:654` `/api/stats` 路由；`server.js:691-692` 500 防御分支；`public/admin.js:120` 统计 tab、`public/admin.js:333` `renderStats`；`public/admin.css:581` `.stats-*` 段；`scripts/ci-deploy.sh:117` `--exclude='data/stats.json'`；`docs/deploy-runbook.md:37` 核心功能 6「访问统计」。P2-1 修复后 `server.js` 33632 B / 733 行 / sha256 `e3611fb9ff10a409f535874d309d54be714ea1c1f3003755edb8ee1bc5765141`；`node --check server.js` → **exit 0**。
 7. `git status --porcelain`：测试员写入仅 `M test/test.py.gz`（`test/test.py` 被 `.gitignore` 忽略不入库）+ 未跟踪的 `docs/reviews/2026-12-10-test-report.md`；`server.js` / `public/*` / `scripts/*` / spec 的改动均为 Step 3 开发产出，测试员未触碰。
 8. 真实 `data/` 未被写入：`Get-ChildItem data` 仅 `resume.json`（34583 B）、`interview.json`（24969 B），**无 `stats.json`**；测试后 `netstat` 无 3997/3998/3999/3000 监听。
@@ -67,22 +67,22 @@
 ### test/test.py（明文，`.gitignore` 忽略，不入库）
 
 - path: test/test.py
-- pre_sha256: 261fd1b9b8922b0a7d499e1d06558076b38bb983820280e6884fc1d74c877f56
-- post_sha256: 261fd1b9b8922b0a7d499e1d06558076b38bb983820280e6884fc1d74c877f56
-- run_started_at: 2026-12-10T15:31:10+08:00
-- run_finished_at: 2026-12-10T15:31:24+08:00
-- 文件说明: 107329 B；本次 P2-1 修复后复跑实际版本（C1 补 HEAD/POST 两条子断言）；运行期间文件未改动，故 pre_sha256 = post_sha256（均为当前文件 SHA-256）。
-- 历史 sha256（非证据字段，仅供追溯）: P2-1 复跑前 419c80824ad55828b535bc1928fab8e1f139939908b1a5630f31fcff95c75e81（106203 B）；Step 4 首次修改前基线 22273caf8b65905e7aaffcfcaf93ee9fd433875c6d01954800c97c313adb3c61（80597 B，已用 `git show HEAD:test/test.py.gz` 解压复核一致）。
+- pre_sha256: 4316e23ef08e16de8aad457b09d788d65b2cece6d407448efbe18e1209459023
+- post_sha256: 4316e23ef08e16de8aad457b09d788d65b2cece6d407448efbe18e1209459023
+- run_started_at: 2026-12-10T15:57:33+08:00
+- run_finished_at: 2026-12-10T15:57:44+08:00
+- 文件说明: 107329 B；本次版本号 1.13.0 同步复跑实际版本（含 P2-1 HEAD/POST 断言）；运行期间文件未改动，故 pre_sha256 = post_sha256（均为当前文件 SHA-256）。
+- 历史 sha256（非证据字段，仅供追溯）: P2-1 复跑版 261fd1b9b8922b0a7d499e1d06558076b38bb983820280e6884fc1d74c877f56（107329 B）；P2-1 复跑前 419c80824ad55828b535bc1928fab8e1f139939908b1a5630f31fcff95c75e81（106203 B）；Step 4 首次修改前基线 22273caf8b65905e7aaffcfcaf93ee9fd433875c6d01954800c97c313adb3c61（80597 B，已用 `git show HEAD:test/test.py.gz` 解压复核一致）。
 
 ### test/test.py.gz（入库部署真源）
 
 - path: test/test.py.gz
-- pre_sha256: a7c6ee03faccce6697e4694a9e7a593d7e3ef14be6c16060d244be53351953c5
-- post_sha256: a7c6ee03faccce6697e4694a9e7a593d7e3ef14be6c16060d244be53351953c5
-- run_started_at: 2026-12-10T15:31:10+08:00
-- run_finished_at: 2026-12-10T15:31:24+08:00
-- 文件说明: 32614 B；重打包完成于 2026-12-10T15:31:02+08:00（见 §11），全量测试运行 15:31:10→15:31:24 期间未改动，故 pre_sha256 = post_sha256；解压字节一致性 `gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → True，自反用例 test_c9_assets_gz_sync 于该次运行中通过。
-- 历史 sha256（非证据字段，仅供追溯）: P2-1 复跑前 973d7227cd1f53fa1c9cfd77145e42442d3cc0658cb150dbc70d2dfab430e837（32348 B）；Step 4 首次入库前基线 570230262f025bf6bc6ce81c355b32caf7b28fad5eae809e89db95febc7aadbb（24666 B，来自 `git show HEAD:test/test.py.gz`）。
+- pre_sha256: 371cac40eb945e38cb20cdf65844b7f7e11b1655f6ef7d1495531c8ae914c42c
+- post_sha256: 371cac40eb945e38cb20cdf65844b7f7e11b1655f6ef7d1495531c8ae914c42c
+- run_started_at: 2026-12-10T15:57:33+08:00
+- run_finished_at: 2026-12-10T15:57:44+08:00
+- 文件说明: 32615 B；重打包完成于 2026-12-10T15:57:27+08:00（见 §12），全量测试运行 15:57:33→15:57:44 期间未改动，故 pre_sha256 = post_sha256；解压字节一致性 `gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → True，自反用例 test_c9_assets_gz_sync 于该次运行中通过。
+- 历史 sha256（非证据字段，仅供追溯）: P2-1 复跑版 a7c6ee03faccce6697e4694a9e7a593d7e3ef14be6c16060d244be53351953c5（32614 B）；P2-1 复跑前 973d7227cd1f53fa1c9cfd77145e42442d3cc0658cb150dbc70d2dfab430e837（32348 B）；Step 4 首次入库前基线 570230262f025bf6bc6ce81c355b32caf7b28fad5eae809e89db95febc7aadbb（24666 B，来自 `git show HEAD:test/test.py.gz`）。
 
 ### tmp/pv-ui-verify.mjs（浏览器 UI 验证脚本，`tmp/` 下临时文件，Step 9 清理）
 
@@ -169,8 +169,8 @@
 - 命令（Python 3.11，`GzipFile` + `mtime=0` + `compresslevel=9`）：
   `python -X utf8 -c "import gzip; src=open('test/test.py','rb').read(); f=gzip.GzipFile('test/test.py.gz','wb',compresslevel=9,mtime=0); f.write(src); f.close()"`
 - 解压字节一致：`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**
-- 大小：24666 B → **32614 B**（P2-1 复跑前 32348 B）；明文 80597 B → **107329 B**（复跑前 106203 B；新增约 26.7 KB：`[PV]` 段 10 用例 + 辅助函数 + P2-1 HEAD/POST 断言 + 说明）
-- sha256：gz `57023026…` → `a7c6ee03…`（P2-1 复跑前 `973d7227…`）；明文 `22273caf…` → `261fd1b9…`（复跑前 `419c8082…`）
+- 大小：24666 B → **32615 B**（P2-1 复跑版 32614 B）；明文 80597 B → **107329 B**（P2-1 复跑版 106203 B；新增约 26.7 KB：`[PV]` 段 10 用例 + 辅助函数 + P2-1 HEAD/POST 断言 + 版本号同步 1.13.0 + 说明）
+- sha256：gz `57023026…` → `371cac40…`（P2-1 复跑版 `a7c6ee03…`）；明文 `22273caf…` → `4316e23e…`（P2-1 复跑版 `261fd1b9…`）
 - 自反校验：既有用例 `test_c9_assets_gz_sync`（`test/test.py:1265`）实测 `test.py.gz` 解压内容 = 明文 → **PASS**（全量运行日志中 `✓ test_c9_assets_gz_sync`）
 
 ## 9. 只读边界遵守声明
@@ -218,3 +218,27 @@
 **gz 重打包校验（复跑版本）**：明文 `test/test.py` 107329 B / sha256 `261fd1b9…`；`test/test.py.gz` 32614 B / sha256 `a7c6ee03…`；`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**；自反用例 `test_c9_assets_gz_sync` 在复跑日志中为 `✓`。
 
 **结论**：P2-1 修复有效（HEAD/POST 不再计数、GET 仍正常计数），且未引入回归（既有 304 用例 + `[PV]` 10 用例 / 102 子断言 + UI 53 项 + 打印 64 项全部通过，无 SKIP）。本报告结论维持 **PASS**。
+
+## 12. 版本号 1.13.0 同步复跑（2026-12-10T15:57:33+08:00）
+
+**CI 失败与根因**：`test` 分支 CI run 48499847381 出现 5 项失败（`test_c14_audit_fix`、`test_c12_version_changelog`、`test_c11_core_regression`、`C4* 全量回归 PASS（test.py + cdp-print 既有断言）`、`test_c10_zero_deps_no_regression`，309 通过 / 5 失败）。根因：主脑将版本升级到 **1.13.0**（`package.json` version = 1.13.0、`CHANGELOG.md` 顶部 = `## [1.13.0] - 2026-12-10`）后，`test/test.py` 两处旧用例仍硬编码 `1.12.0`。
+
+**修改（只改版本号字符串，断言逻辑不动）**：
+
+- `test/test.py:1237-1243` —— `test_c14_audit_fix`：`package.json version`、`CHANGELOG 顶部含 [x]`、`[x] 含变更摘要/测试结论/影响面/回滚方式`、`版本号两处一致` 共 7 处 `1.12.0` → `1.13.0`
+- `test/test.py:1274-1279` —— `test_c12_version_changelog`：同 6 处 `1.12.0` → `1.13.0`
+- `test/test.py:1234` / `:1271` —— CHANGELOG 节标题正则 `r"##\s*\[1\.12\.0\]"` → `r"##\s*\[1\.13\.0\]"`
+- 全文件 grep 复核：字面 `1.12.0` = **0**、正则转义 `1\.12\.0` = **0**（共 15 处已同步为 1.13.0）
+
+**复跑结果（2026-12-10T15:57:33+08:00 → 15:57:44+08:00）**：
+
+| 项目 | 结果 | 退出码 |
+|---|---|---|
+| `python -X utf8 test/test.py` 全量 | **314 通过 / 0 失败 / 0 跳过**（日志 412 行，0 个 `✗`） | **0** |
+| 此前 CI 失败的 5 项 | `test_c14_audit_fix`、`test_c12_version_changelog`、`test_c11_core_regression`、`C4* 全量回归 PASS`、`test_c10_zero_deps_no_regression` **全部 ✓** | — |
+| 支柱 1 `[1]–[4]` | 49 条断言 0 失败 | — |
+| `test/test.py.gz` 重打包 | 32615 B / sha256 `371cac40…`；解压字节一致 **True** | — |
+
+**gz 重打包校验（复跑版本）**：明文 `test/test.py` 107329 B / sha256 `4316e23e…`；`test/test.py.gz` 32615 B / sha256 `371cac40…`；`gzip.open('test/test.py.gz','rb').read() == open('test/test.py','rb').read()` → **True**；自反用例 `test_c9_assets_gz_sync` 在复跑日志中为 `✓`。
+
+**结论**：版本号断言已同步到 1.13.0，CI 5 项失败全部转绿，无回归、无 SKIP；本报告结论维持 **PASS**。
