@@ -6,13 +6,13 @@
 - spec_revision: 1
 - spec_hash: 99a75e0636ebe4d5640082ebbb0860288331a51d1a9e2e4a6f65706baae320a0
 - 巡检间隔: 事件触发（宿主不支持主动定时巡视，每轮记录 trigger；事件驱动间隔 ≤5 分钟）
-- 轮次: 11
+- 轮次: 12
 - reviewer_dispatch: 2026-12-10T14:09:10+08:00 lead 派发监察员启动 2026-12-10 简历页面访问统计 #34 团队模式开工巡视（本轮派发事件：spec draft 已过 check_spec --stage draft、主脑即将请用户签约、referee 即将做签约前 J1；要求先落盘 auditor-start 与 auditor-patrol 并声明事件触发巡视降级）
 - reviewer_dispatch_at: 2026-12-10T14:09:10+08:00
 - heartbeat_effective_at: 2026-12-10T14:09:10+08:00
 - role_dispatch: {"auditor":{"dispatch_at":"2026-12-10T14:09:10+08:00","source":"new_independent","reason":"开工闸门要求首个写任务前落盘；lead 派发独立只读监察员，子代理会话目录创建时间 14:09:10 为证"},"referee":{"dispatch_at":"2026-12-10T14:09:11+08:00","source":"new_independent","reason":"签约前 J1 契约审查；派发/启动时间取 referee-start.md:6 自述 14:09:11（第 4 轮回填）"},"dev":{"dispatch_at":"2026-12-10T14:36:00+08:00","source":"new_missing","reason":"Step 3 编码：后端开发（ledger.jsonl:10，14:36:00）与前端开发（ledger.jsonl:11，14:36:10）双派发，dev 槽位取最早 14:36:00（第 8 轮回填真实时间）"},"security":{"dispatch_at":"2026-12-10T14:32:05+08:00","source":"new_missing","reason":"代码安全员已派发并落盘 security-start.md:5-6（启动时间 14:32:05 为派发下界；第 8 轮回填）"},"tester":{"dispatch_at":"2026-12-10T14:14:15+08:00","source":"new_missing","reason":"按 lead 计划 Step 4 派发测试员；截至第 8 轮未派发，此时间为登记待派发时刻，派发后回填"}}
 - role_dispatch_note: 五角色中 auditor / referee / dev / security 已实际派发并均有工件或看板佐证：auditor 与 referee 的子代理会话目录（`03468aac-d6ef-459c-9475-5024f7ada6cc`、`20fd4148-625c-409b-bfd4-2536d047b6d6`）CreationTime 均为 2026-12-10 14:09:10，referee 自述启动时间取 `docs/reviews/2026-12-10-referee-start.md:6` 的 14:09:11；dev 取 `docs/board/ledger.jsonl:10`（后端开发 14:36:00）与 `:11`（前端开发 14:36:10），槽位取最早 14:36:00；security 取 `docs/reviews/2026-12-10-security-start.md:5-6` 的 14:32:05（派发下界）。tester 尚未派发（Step 4 待派），其 dispatch_at 为监察员登记待派发时刻并已在 reason 内注明，**非真实派发时间**。C12 顺序复核：reviewer_dispatch_at 14:09:10 严格早于最早非 reviewer 派发（security 14:32:05）→ 成立。
-- last_active_at: ["2026-12-10T14:14:15+08:00","2026-12-10T14:16:15+08:00","2026-12-10T14:18:38+08:00","2026-12-10T14:21:39+08:00","2026-12-10T14:23:46+08:00","2026-12-10T14:33:24+08:00","2026-12-10T14:39:13+08:00","2026-12-10T14:41:27+08:00","2026-12-10T14:45:41+08:00","2026-12-10T15:39:55+08:00","2026-12-10T15:45:04+08:00"]
+- last_active_at: ["2026-12-10T14:14:15+08:00","2026-12-10T14:16:15+08:00","2026-12-10T14:18:38+08:00","2026-12-10T14:21:39+08:00","2026-12-10T14:23:46+08:00","2026-12-10T14:33:24+08:00","2026-12-10T14:39:13+08:00","2026-12-10T14:41:27+08:00","2026-12-10T14:45:41+08:00","2026-12-10T15:39:55+08:00","2026-12-10T15:45:04+08:00","2026-12-10T16:44:44+08:00"]
 - 汇总来源: {"dev":"public/admin.js","tester":"docs/reviews/2026-12-10-test-report.md","security":"docs/reviews/2026-12-10-security.md","referee":"docs/reviews/2026-12-10-referee-J3.md","auditor":"docs/reviews/2026-12-10-auditor-patrol.md"}
 - 汇总来源说明: 第 10 轮按 verify 闸门 C12 要求扩为五角色。dev 无独立报告，以交付物本体 `public/admin.js`（36538B，实存）作为可核验来源（沿用 2026-12-02 先例）；tester → `docs/reviews/2026-12-10-test-report.md`（25018B，PASS）；security → `docs/reviews/2026-12-10-security.md`（21845B，PASS）；auditor → 本文件；referee 槽位指向 `docs/reviews/2026-12-10-referee-J3.md`——**截至本文件本轮落盘（15:39）该文件尚未生成**（裁判员 J3 待派发），属外部待办，J3 落盘后该路径即为有效；若最终命名不同（如 referee-J3-v2）须回填，不得留失效路径。
 
@@ -231,11 +231,32 @@
   - P2（观察）：`check_roles` 的 2 条 WARN 为未 commit 与 first-write 信息，非错误；`test/test.py`、`data/stats.json` 按 `.gitignore:35` / `:18` 忽略，提交只带 `test/test.py.gz`
 - 动作: 记录第 11 轮；更新顶层 `轮次` = 11、`last_active_at` 追加本轮时间；结论改为 verify 双闸门全绿；确认五角色汇总来源路径全部实存
 
+## 第 12轮 2026-12-10T16:44:44+08:00
+
+- trigger: 事件触发——J4 审计发现 patrol C12 新鲜度过期（测试报告 §12 于 15:58:56 更新、`run_finished_at` 抬至 15:57:44 → 阈值 15:56:44），补轮次并重跑 verify
+- 成员: lead（主脑）、auditor（本角色）、referee（J4 已出，BLOCK）、tester（报告 §12 已更新）、security
+- 状态: J4 BLOCK 后主脑完成 git 历史 rebase 重排（spec 提交前移至链首）与看板补记；本轮补齐 patrol 新鲜度并复跑 verify（终态 **PASS（0 错误 / 2 警告，退出码 0）**）；测试员同轮补齐「环境」节，P0-3 已闭环
+- 证据:
+  - `docs/reviews/2026-12-10-referee-J4.md`（23833B，16:24:27）`:8` 结论 BLOCK（3 项 P0：P0-1 git 历史违反 spec-first；P0-2 `check_roles --stage verify` 实测红 + 看板留痕过期；P0-3 测试报告缺「环境」节）；`:72`–`:74` 机器闸门表实测；`:137` 修正顺序建议
+  - 主脑修正（rebase 重排）：新提交链 12 提交 = `f8b5608`（spec docs-only，已前移至链首）→ `d8793c2`（v1.13.0）→ `e8ccc1e`（后端）→ `397f599`（admin）→ `626c981`（测试）→ `50dd7c5` / `706dc92` / `ebc7301` / `147309f`（docs）→ `d52b913`（看板）→ `906e1be`（版本同步）→ `962be02`（看板 + J4）；`git rev-parse HEAD` = `962be022a9a769afbb9e970a1fd881ddc44b70eb`（退出码 0），当前分支 `feat/page-view-stats-rebased`，`git status --porcelain` 空（全部已提交）
+  - `python check_spec.py docs/specs/2026-12-10-page-view-stats.md --stage verify --git-check --base origin/main` → **PASS（0 错误 / 0 警告），退出码 0** → J4 的 P0-1 已由 rebase 闭环
+  - 阈值实测：`docs/reviews/2026-12-10-test-report.md` 共 4 条 `run_finished`，最新两条均为 `2026-12-10T15:57:44+08:00`（§12 版本号 1.13.0 复跑）→ C12 阈值 = 15:57:44 − 60s = **15:56:44**；patrol 原末值 15:45:04 早于阈值 → 本轮追加 `2026-12-10T16:44:44+08:00`
+  - `python check_roles.py --date 2026-12-10 --stage verify --spec docs/specs/2026-12-10-page-view-stats.md`（16:40 基线）→ FAIL（2 错误 / 2 警告），退出码 1：① patrol `last_active_at` 末值 15:45:04 早于阈值 15:56:44（本角色本轮修复）② `test-report.md` 缺「环境」节（C12 v6.3.0，P0-3，测试员职责）
+  - 看板留痕：`docs/board/ledger.jsonl:18`（16:02:30）的 `check_roles --stage verify` exit 0 对应测试报告更新前的运行 → 已过期，须主脑补记新 gate 事件（非本角色职责）
+  - 测试员同轮修复：`docs/reviews/2026-12-10-test-report.md` 更新为 32751B / 16:46:31，新增 `:246` `## 13. 测试环境（C12）` 节（含 Playwright / 浏览器版本 / 降级声明）→ P0-3 闭环
+  - `python check_roles.py --date 2026-12-10 --stage verify --spec docs/specs/2026-12-10-page-view-stats.md`（16:46:41 终态）→ **PASS（0 错误 / 2 警告），退出码 0**；9 份报告全 PASS（referee-J1 78 / referee-J3 70 / security 47 / auditor 30 / 四份 start artifact / failure-log）
+- 异常:
+  - P0-2（本角色，本轮已修）：patrol `last_active_at` 末值早于 C12 阈值 → 追加第 12 轮时间 16:44:44；复跑结果见结论节
+  - P0-3（测试员职责，本轮已闭环）：`test-report.md` 曾缺「环境」节 → 测试员于 16:46:31 补 `:246` `## 13. 测试环境（C12）` 节，终态 verify 不再报错
+  - P0-1（已闭环）：rebase 后 `check_spec --verify --git-check --base origin/main` PASS（0 错误 / 0 警告，退出码 0）
+  - P2：看板 16:02:30 的 verify PASS 留痕已过期，须主脑补新 gate 事件；CI「Deploy to Test」正在重跑
+- 动作: 记录第 12 轮；更新顶层 `轮次` = 12、`last_active_at` 追加 16:44:44；复跑 `check_roles --stage verify` 终态 **PASS（0 错误 / 2 警告，退出码 0）**；向 lead 上报 J4 三项 P0 已全部闭环 + 看板留痕待补记
+
 ## 结论
 
-PASS — verify 双闸门全绿（第 11 轮）：`check_roles --stage verify` **PASS（0 错误 / 2 警告，退出码 0，9 份报告全部 PASS）**、`check_spec --stage verify` **PASS（0 错误 / 0 警告，退出码 0）**；裁判员 J3 已落盘（15:44:28，结论 PASS，绑定 sign_hash 99a75e06…），测试报告格式修复后复跑通过；本角色四项产物齐备（start / patrol 11 轮 / auditor 汇总报告 / failure-log），五角色汇总来源（dev / tester / security / referee / auditor）路径全部实存。
-- 闸门状态（15:44:50 实测）：`check_roles --stage start` PASS、`check_roles --stage sign` PASS、`check_spec --stage spec` PASS、`check_spec --stage verify` PASS（0 错误 / 0 警告）、`check_roles --stage verify` PASS（0 错误 / 2 警告）——五项全部退出码 0；11 轮巡视全程未越权写入（只写本角色 4 份记录）。
-- 测试与安全：`test-report.md`（25480B）PASS（314 通过 / 0 失败 / 0 跳过）、`security.md`（21845B）PASS（P0=0 / P1=0 / P2=1 已修 / P3=6）、`referee-J3.md`（21288B）PASS；P2-1 已闭环（`server.js:435` / `:452` 计数条件 + `test/test.py:1311` HEAD 子断言）。
+PASS — J4 审计（判定阻断）后三项 P0 已全部闭环（第 12 轮）：`check_spec --stage verify --git-check --base origin/main` PASS（0 错误 / 0 警告，退出码 0；rebase 后 spec 提交 `f8b5608` 已前移至链首，12 提交链 HEAD `962be022`）、`check_roles --stage verify` **PASS（0 错误 / 2 警告，退出码 0，9 份报告全 PASS）**；patrol `last_active_at` 已追加 `2026-12-10T16:44:44+08:00`（≥ C12 阈值 15:56:44），测试员同轮补齐「环境」节（`test-report.md:246`）。
+- J4 三项 P0 现状：P0-1（git 历史 spec-first）已由 rebase 闭环（`check_spec --git-check` 退出码 0）；P0-2（patrol C12 新鲜度 + 看板留痕）本角色已修，看板补记由主脑完成；P0-3（测试报告「环境」节）测试员已补（`test-report.md:246`，16:46:31）。
+- 闸门状态（16:46:41 终态实测）：`check_spec --stage verify --git-check` PASS（0 错误 / 0 警告，退出码 0）；`check_roles --stage verify` PASS（0 错误 / 2 警告，退出码 0）；start / sign / spec 三闸门此前均 PASS。
 - 汇总来源（五角色，路径全部实存）：dev → `public/admin.js`；tester → `docs/reviews/2026-12-10-test-report.md`；security → `docs/reviews/2026-12-10-security.md`；referee → `docs/reviews/2026-12-10-referee-J3.md`；auditor → 本文件。
-- 本角色产物：`2026-12-10-auditor-start.md`、`2026-12-10-auditor-patrol.md`（本文件，11 轮）、`2026-12-10-auditor.md`（汇总报告）、`2026-12-10-failure-log.md`（零失败声明 + P2-1 质量链路）。
-- 后续：Step 5 核销收尾 → Step 6 用户验收（唯一判定：用户消息 strip() 后严格等于「验收」）；Step 7 提交时纳入全部未跟踪 docs 与 `test/test.py.gz`，`test/test.py` / `data/stats.json` 保持忽略。
+- 本角色产物：`2026-12-10-auditor-start.md`、`2026-12-10-auditor-patrol.md`（本文件，12 轮）、`2026-12-10-auditor.md`（汇总报告）、`2026-12-10-failure-log.md`（零失败声明 + P2-1 质量链路）。
+- 后续：主脑补看板 gate 事件（`ledger.jsonl:18` 16:02:30 留痕已过期）→ 重出 J4；本轮未越权写入（只改本角色 patrol 与 auditor 两份记录）。
