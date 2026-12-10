@@ -1,16 +1,16 @@
 # 看板 · dsh-581063a9-185f
 
-更新：2026-12-10T16:03:00+08:00 ｜ spec：docs/specs/2026-12-10-page-view-stats.md ｜ 状态：signed ｜ 修订：—
+更新：2026-12-10T16:46:30+08:00 ｜ spec：docs/specs/2026-12-10-page-view-stats.md ｜ 状态：signed ｜ 修订：1
 
 ## 现在在哪
 Step 6 用户验收 ｜ 门禁：（PASS）｜ 已用： ｜ 下一步：版本 + PR
 
-进度：已完成 5/9 步（56%）· 当前第 6 步 用户验收 ｜ 第 2 轮 ｜ 事件 22 条 ｜ 决策 2 条 ｜ 门禁 7 次
+进度：已完成 5/9 步（56%）· 当前第 6 步 用户验收 ｜ 第 2 轮 ｜ 事件 26 条 ｜ 决策 2 条 ｜ 门禁 10 次
 
 ## 环进度
 | 步 | 名称 | 状态 | 门禁 | 用时 | 备注 |
 |---|---|---|---|---|---|
-| 1 | 需求澄清 | 完成 | check_spec draft PASS | ~25m |  |
+| 1 | 需求分析 | 完成 | check_spec draft PASS | ~25m |  |
 | 2 | spec 契约 + 签约 | 完成 | check_spec --stage spec PASS | ~30m |  |
 | 3 | 编码 + 自检 | 完成 | node --check server.js/admin.js EXIT=0; start gate PASS | ~25m |  |
 | 4 | 测试两支柱 | 完成 | test.py 314/0/0 + UI 53/53 + print 64/64 | ~35m |  |
@@ -21,7 +21,7 @@ Step 6 用户验收 ｜ 门禁：（PASS）｜ 已用： ｜ 下一步：版本 
 | 9 | 清理 + 记录 | 未开始 |  |  |  |
 
 ## 任务树（权重 1）
-- 需求澄清 · 权重 1 · 100% · 完成（二级：check_spec draft PASS）
+- 需求分析 · 权重 1 · 100% · 完成（二级：check_spec draft PASS）
 - spec 契约 + 签约 · 权重 1 · 100% · 完成（二级：check_spec --stage spec PASS）
 - 编码 + 自检 · 权重 1 · 100% · 完成（二级：node --check server.js/admin.js EXIT=0; start gate PASS）
 - 测试两支柱 · 权重 1 · 100% · 完成（二级：test.py 314/0/0 + UI 53/53 + print 64/64）
@@ -34,8 +34,8 @@ Step 6 用户验收 ｜ 门禁：（PASS）｜ 已用： ｜ 下一步：版本 
 ## 定时摘要
 | 窗口 | 门禁 | 决策 | 最近 3 条 |
 |---|---|---|---|
-| 最近 15m | 4 | 0 | check_spec --stage verify · check_roles --stage verify · Deploy to Test workflow success |
-| 最近 1h | 4 | 0 | check_spec --stage verify · check_roles --stage verify · Deploy to Test workflow success |
+| 最近 15m | 3 | 0 | check_spec --verify --git-check --base origin/main · check_roles --stage verify (J4 整改后终态) · Deploy to Test workflow success (rebase 后) |
+| 最近 1h | 7 | 0 | check_spec --verify --git-check --base origin/main · check_roles --stage verify (J4 整改后终态) · Deploy to Test workflow success (rebase 后) |
 
 分段进度：完成 5 / 进行 1 / 待开始 3 / 阻塞 0
 
@@ -55,6 +55,9 @@ Step 6 用户验收 ｜ 门禁：（PASS）｜ 已用： ｜ 下一步：版本 
 | check_spec --stage verify | verify | 5 | 0 | PASS | 2026-12-10T16:02:20+08:00 | docs/specs/2026-12-10-page-view-stats.md |
 | check_roles --stage verify | verify | 5 | 0 | PASS | 2026-12-10T16:02:30+08:00 | docs/reviews/2026-12-10-referee-J3.md |
 | Deploy to Test workflow success | deploy-test | 6 | 0 | PASS | 2026-12-10T16:02:55+08:00 | docs/deploy-runbook.md |
+| check_spec --verify --git-check --base origin/main | verify | 5 | 0 | PASS | 2026-12-10T16:45:00+08:00 | docs/specs/2026-12-10-page-view-stats.md |
+| check_roles --stage verify (J4 整改后终态) | verify | 5 | 0 | PASS | 2026-12-10T16:45:30+08:00 | docs/reviews/2026-12-10-auditor-patrol.md |
+| Deploy to Test workflow success (rebase 后) | deploy-test | 6 | 0 | PASS | 2026-12-10T16:46:00+08:00 | docs/deploy-runbook.md |
 
 ## 测试
 - 2026-12-10T16:03:00+08:00 条款 C1/C2/C3/C4/C5/C6/C7/C8/C9/C10：用例 10，通过 314，失败 0，跳过 0
