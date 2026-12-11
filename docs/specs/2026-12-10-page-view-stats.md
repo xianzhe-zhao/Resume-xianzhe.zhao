@@ -2,7 +2,7 @@
 spec_version: 3
 hash_scope: sections_1_8_a_normalized
 spec_revision: 1
-status: signed
+status: accepted
 sign_prompt: "刚才的说明可能造成误解：是否要签约？如果需要签约，请发送“签约”两个字才可以；不发送“签约”两个字，我不会开始编码。只发送这两个字，不要加标点、引号或其他内容。"
 sign_requested_at: "2026-12-10T14:35:17+08:00"
 signed_by: "用户（会话内发送「签约」）"
@@ -11,13 +11,13 @@ sign_quote: "签约"
 sign_hash: "99a75e0636ebe4d5640082ebbb0860288331a51d1a9e2e4a6f65706baae320a0"
 confirmed_clauses: "C1-C10"
 decisions: "PV 打开次数（每次页面响应 +1）；data/stats.json（项目无数据库，JSON 文件）；admin 顶部新增「访问统计」tab；过滤常见爬虫与预取 UA；日明细全部保留；维度 累计/今日/近7天/近30天；团队模式形态 2；不启用目标管理；版本 1.12.0→1.13.0"
-accept_prompt: ""
-accept_requested_at: ""
-accepted_by: ""
-accepted_at: ""
-accept_quote: ""
-accept_commit: ""
-accepted_items: ""
+accept_prompt: "刚才的说明可能造成误解：是否需要验收？如果需要验收，请发送“验收”两个字才可以；不发送“验收”两个字，我不会进入 PR。只发送这两个字，不要加标点、引号或其他内容。"
+accept_requested_at: "2026-12-11T08:43:26+08:00"
+accepted_by: "用户（会话内发送「验收」）"
+accepted_at: "2026-12-11T08:43:26+08:00"
+accept_quote: "验收"
+accept_commit: "338a924adcf1d44c0455705bb5e2d3132d14a33b"
+accepted_items: "A1-A12"
 ---
 
 # 2026-12-10 简历页面访问统计 #34 — spec 契约
@@ -274,18 +274,18 @@ accepted_items: ""
 
 ## 6. 验收标准（用户逐条打勾）
 
-- [ ] A1 admin 顶部 tab 栏出现「访问统计」，点击后显示「访问总览」与「各版本页面」两张卡片
-- [ ] A2 连续打开 `/ai` 3 次后，回到「访问统计」tab（或点页脚「刷新数据」），AI 开发行的累计与今日各增加 3
-- [ ] A3 用爬虫 UA（如 `curl -A "Googlebot/2.1"`）打开 `/fullstack`，全栈开发计数不增加
-- [ ] A4 未登录直接访问 `/api/stats` 返回 401，`error` 为「未登录」
-- [ ] A5 登录后 `/api/stats` 返回 200，`pages` 含 ai / fullstack / erp / pm 四项且六个字段齐全
-- [ ] A6 四个版本行按累计降序显示，占比条长度与百分比和累计数一致
-- [ ] A7 重启服务后统计数字不变
-- [ ] A8 测试环境先产生计数，再次触发部署后统计数字不清零（`ci-deploy.sh` 排除生效）
-- [ ] A9 无数据时统计视图显示「暂无访问数据」，不出现 NaN
-- [ ] A10 窄屏（≤760px）下 KPI 显示为 2×2，明细不横向溢出
-- [ ] A11 在「访问统计」「简历」「面试题库」之间来回切换，统计数据与编辑区表单内容都不丢失
-- [ ] A12 统计接口请求失败时视图显示「统计加载失败」文字提示，不弹原生对话框
+- [x] A1 admin 顶部 tab 栏出现「访问统计」，点击后显示「访问总览」与「各版本页面」两张卡片
+- [x] A2 连续打开 `/ai` 3 次后，回到「访问统计」tab（或点页脚「刷新数据」），AI 开发行的累计与今日各增加 3
+- [x] A3 用爬虫 UA（如 `curl -A "Googlebot/2.1"`）打开 `/fullstack`，全栈开发计数不增加
+- [x] A4 未登录直接访问 `/api/stats` 返回 401，`error` 为「未登录」
+- [x] A5 登录后 `/api/stats` 返回 200，`pages` 含 ai / fullstack / erp / pm 四项且六个字段齐全
+- [x] A6 四个版本行按累计降序显示，占比条长度与百分比和累计数一致
+- [x] A7 重启服务后统计数字不变
+- [x] A8 测试环境先产生计数，再次触发部署后统计数字不清零（`ci-deploy.sh` 排除生效）
+- [x] A9 无数据时统计视图显示「暂无访问数据」，不出现 NaN
+- [x] A10 窄屏（≤760px）下 KPI 显示为 2×2，明细不横向溢出
+- [x] A11 在「访问统计」「简历」「面试题库」之间来回切换，统计数据与编辑区表单内容都不丢失
+- [x] A12 统计接口请求失败时视图显示「统计加载失败」文字提示，不弹原生对话框
 
 ## 7. 边界与异常
 
