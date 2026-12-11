@@ -1,5 +1,19 @@
 # 更新日志
 
+## [1.13.0] - 2026-12-10
+
+### admin 访问统计（spec：`docs/specs/2026-12-10-page-view-stats.md` rev 1，signed）
+
+- **后端**：`server.js` 新增页面打开计数（`GET /ai` `/fullstack` `/erp` `/pm` 各 +1，HEAD/POST 不计数）、爬虫与预取 UA 过滤（8 关键字）、北京时间日期键（UTC+8，不依赖服务器时区）、`data/stats.json` 原子写（tmp + rename）与损坏自愈、`GET /api/stats`（需登录；返回四版本 累计/今日/近 7 天/近 30 天，按累计降序 + 固定 tie-break）
+- **前端**：admin 顶部新增「访问统计」tab（与「面试题库」并列）——访问总览 4 KPI + 各版本明细表 + 6px 占比条 + 空状态 + 窄屏 2×2；暖色 8 区令牌，零依赖、无新 CSS 变量、无原生对话框
+- **部署**：`scripts/ci-deploy.sh` 的 rsync 加 `--exclude='data/stats.json'`（部署不清零）；`.gitignore` 忽略统计文件
+- **安全**：P2-1 修复（仅 GET 计数）；`/api/stats` 复用会话鉴权、500 不泄露路径、UA 不落盘不回显、`label` 经 esc 转义
+- **测试**：`test/test.py` 新增 `[PV]` 段 10 用例 / 102 子断言（C1–C10）；全量 314/314 exit 0、浏览器 UI 53/53、打印 PDF 64/64
+
+**测试**：`python -X utf8 test/test.py` 314 通过 / 0 失败 / 0 跳过（exit 0）；`test/test.py.gz` 重打包解压一致 True；`node test/cdp-print.mjs` 64/64；headless Chrome UI 53/53
+**影响面**：`server.js`（页面路由 + 新 API）、`public/admin.js` / `public/admin.css`（统计 tab）、`scripts/ci-deploy.sh`、`.gitignore`、`docs/deploy-runbook.md`（核心功能 6）；主站 `public/app.js` / `public/style.css` 零改动
+**回滚**：`git revert` 本次提交
+
 ## [1.12.0] - 2026-12-02
 
 ### 页面加载与滚动动画优化（spec：`docs/specs/2026-12-02-page-animation-polish.md` rev 1，signed）

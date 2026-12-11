@@ -113,7 +113,8 @@ echo "部署新版本到 $ENV 环境..."
 rsync -a --delete ./ "$TARGET_DIR/" \
     --exclude='.git' --exclude='.github' --exclude='node_modules' \
     --exclude='docs' --exclude='test' --exclude='*.md' \
-    --exclude='.gitignore' --exclude='scripts'
+    --exclude='.gitignore' --exclude='scripts' \
+    --exclude='data/stats.json'
 
 # ---- 3. 写入 .env（rsync 之后写，防 --delete 清除；密码不回显）----
 printf 'ADMIN_PASSWORD=%s\nPORT=%s\n' "$ADMIN_PASSWORD" "$TARGET_PORT" > "$TARGET_DIR/.env"
