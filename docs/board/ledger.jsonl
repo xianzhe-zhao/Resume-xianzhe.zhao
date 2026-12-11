@@ -30,3 +30,9 @@
 {"at": "2026-12-11T08:44:20+08:00", "type": "ring", "by": "lead", "id": 6, "state": "done", "gate": "check_spec accept + check_roles accept PASS", "elapsed": "~16h", "note": ""}
 {"at": "2026-12-11T08:44:30+08:00", "type": "ring", "by": "lead", "id": 7, "state": "active", "gate": "", "elapsed": "", "note": ""}
 {"at": "2026-12-11T08:44:40+08:00", "type": "decision", "by": "user", "id": "D-3", "step": null, "question": "用户验收", "options": [], "chosen": "验收（用户发送「验收」）", "rationale": "A1-A12 全部确认；accept_commit 338a924", "evidence": ["docs/specs/2026-12-10-page-view-stats.md"], "reversible": true}
+{"at": "2026-12-11T08:55:00+08:00", "type": "gate", "by": "gate", "name": "生产端到端验证（/ai 200, /api/stats 401, 产物 hash 一致）", "stage": "deploy-prod", "step": 8, "exit": 0, "log": "docs/deploy-runbook.md"}
+{"at": "2026-12-11T08:55:10+08:00", "type": "ring", "by": "lead", "id": 8, "state": "done", "gate": "Deploy to Production success + 端到端验证", "elapsed": "~5m", "note": ""}
+{"at": "2026-12-11T08:55:20+08:00", "type": "gate", "by": "gate", "name": "Step 9 清理检查（tmp 删除 + git status 干净 + 分支删除）", "stage": "cleanup", "step": 9, "exit": 0, "log": "docs/deploy-runbook.md"}
+{"at": "2026-12-11T08:55:30+08:00", "type": "ring", "by": "lead", "id": 9, "state": "done", "gate": "清理完成", "elapsed": "~10m", "note": ""}
+{"at": "2026-12-11T08:56:00+08:00", "type": "gate", "by": "gate", "name": "PR #35 创建并由用户合并（merge 7a69829）", "stage": "pr", "step": 7, "exit": 0, "log": "docs/reviews/2026-12-10-referee-J4.md"}
+{"at": "2026-12-11T08:56:10+08:00", "type": "ring", "by": "lead", "id": 7, "state": "done", "gate": "PR #35 merged", "elapsed": "~4m", "note": ""}

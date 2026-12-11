@@ -9,16 +9,16 @@
     "track": "",
     "mode": "",
     "issue": "",
-    "updated": "2026-12-11T08:44:40+08:00",
+    "updated": "2026-12-11T08:56:10+08:00",
     "rounds": 2
   },
   "current": {
-    "step": 7,
-    "name": "版本 + PR",
-    "gate": "",
+    "step": 9,
+    "name": "清理 + 记录",
+    "gate": "清理完成",
     "gate_state": "PENDING",
-    "elapsed": "",
-    "next": "发布正式系统"
+    "elapsed": "~10m",
+    "next": "交付完成"
   },
   "conflicts": [],
   "rings": [
@@ -73,25 +73,25 @@
     {
       "id": 7,
       "name": "版本 + PR",
-      "state": "active",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "PR #35 merged",
+      "elapsed": "~4m",
       "note": ""
     },
     {
       "id": 8,
       "name": "发布正式系统",
-      "state": "pending",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "Deploy to Production success + 端到端验证",
+      "elapsed": "~5m",
       "note": ""
     },
     {
       "id": 9,
       "name": "清理 + 记录",
-      "state": "pending",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "清理完成",
+      "elapsed": "~10m",
       "note": ""
     }
   ],
@@ -203,6 +203,33 @@
       "at": "2026-12-11T08:44:10+08:00",
       "log": "docs/reviews/2026-12-10-referee-J4.md",
       "result": "PASS"
+    },
+    {
+      "name": "生产端到端验证（/ai 200, /api/stats 401, 产物 hash 一致）",
+      "stage": "deploy-prod",
+      "step": 8,
+      "exit": 0,
+      "at": "2026-12-11T08:55:00+08:00",
+      "log": "docs/deploy-runbook.md",
+      "result": "PASS"
+    },
+    {
+      "name": "Step 9 清理检查（tmp 删除 + git status 干净 + 分支删除）",
+      "stage": "cleanup",
+      "step": 9,
+      "exit": 0,
+      "at": "2026-12-11T08:55:20+08:00",
+      "log": "docs/deploy-runbook.md",
+      "result": "PASS"
+    },
+    {
+      "name": "PR #35 创建并由用户合并（merge 7a69829）",
+      "stage": "pr",
+      "step": 7,
+      "exit": 0,
+      "at": "2026-12-11T08:56:00+08:00",
+      "log": "docs/reviews/2026-12-10-referee-J4.md",
+      "result": "PASS"
     }
   ],
   "decisions": [
@@ -303,10 +330,10 @@
   "backlog": [],
   "backlog_closed": [],
   "stats": {
-    "events": 32,
-    "done": 6,
+    "events": 38,
+    "done": 9,
     "total": 9,
-    "gates": 12,
+    "gates": 15,
     "decisions": 3
   },
   "recent": [
@@ -649,6 +676,66 @@
         "docs/specs/2026-12-10-page-view-stats.md"
       ],
       "reversible": true
+    },
+    {
+      "at": "2026-12-11T08:55:00+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "生产端到端验证（/ai 200, /api/stats 401, 产物 hash 一致）",
+      "stage": "deploy-prod",
+      "step": 8,
+      "exit": 0,
+      "log": "docs/deploy-runbook.md"
+    },
+    {
+      "at": "2026-12-11T08:55:10+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 8,
+      "state": "done",
+      "gate": "Deploy to Production success + 端到端验证",
+      "elapsed": "~5m",
+      "note": ""
+    },
+    {
+      "at": "2026-12-11T08:55:20+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "Step 9 清理检查（tmp 删除 + git status 干净 + 分支删除）",
+      "stage": "cleanup",
+      "step": 9,
+      "exit": 0,
+      "log": "docs/deploy-runbook.md"
+    },
+    {
+      "at": "2026-12-11T08:55:30+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 9,
+      "state": "done",
+      "gate": "清理完成",
+      "elapsed": "~10m",
+      "note": ""
+    },
+    {
+      "at": "2026-12-11T08:56:00+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "PR #35 创建并由用户合并（merge 7a69829）",
+      "stage": "pr",
+      "step": 7,
+      "exit": 0,
+      "log": "docs/reviews/2026-12-10-referee-J4.md"
+    },
+    {
+      "at": "2026-12-11T08:56:10+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 7,
+      "state": "done",
+      "gate": "PR #35 merged",
+      "elapsed": "~4m",
+      "note": ""
     }
   ]
 }
