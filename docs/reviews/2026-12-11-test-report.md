@@ -3,8 +3,9 @@
 > 角色：测试员（Step 4 验收测试；只写测试，未修改 `server.js` / `public/*` / `data/`）
 > 关联 spec：[docs/specs/2026-12-11-admin-resume-editor.md](../specs/2026-12-11-admin-resume-editor.md)（status: signed / spec_revision 1，C1–C14 / A1–A12 / §7）
 > 被测实现（sha256）：`server.js`=`9eab11a8ef029aeab3ee36fe134310209a903988f0a30e69ae983ac8dda75a7c`（2026-12-11 修复 §7 1MB 超限返回 413 后的版本）；`public/admin.js`=`79d40e3597390cf2bde3d1cf4d0fb49f978316842f50b9962c81533fbe76c0f7`（69579 字节，2026-12-11 用户验收调整：编辑区移除「并行说明」+ 预览不渲染 parallel，数据字段保留）；`public/admin.css`=`e54cd8bf7627f20cefdcbf30745f6cd3fe2f0b1964da3a60fb8e664f6051bb55`；`public/admin.html`=`cfc22079d8a1ceec6148afd14bfb06c661fe137a163e6f15f8f8de54712e1d02`
-> 工作目录：`D:\project\Resume\.agents\worktrees\dsh-ff720e92-7906`（git HEAD `7a69829`，分支 `dsh-ff720e92-7906`）
-> 报告时间：2026-12-11T14:58+08:00
+> 版本：`package.json` = **1.14.0**（Step 7 发布版本）；`CHANGELOG.md` 顶部 = `[1.14.0]`（版本断言已数据驱动，见 §11）
+> 工作目录：`D:\project\Resume\.agents\worktrees\dsh-ff720e92-7906`（git HEAD `3d56faa`，分支 `dsh-ff720e92-7906`）
+> 报告时间：2026-12-11T17:02+08:00
 
 ## 0. 结论摘要
 
@@ -19,6 +20,7 @@
 | §7 1MB 超限 | 已由后端修复：`readBody` 超限不再断连，`/api/save`、`/api/restore` 均返回 **HTTP 413** + `{"ok":false,"error":"请求体过大（限 1MB）"}`，不写入、服务器存活 |
 | 环境降级 | **否**（Playwright 真实启动 Chromium 并量到 `getBoundingClientRect`） |
 | 验收调整（2026-12-11 用户验收） | 编辑区移除「并行说明」输入框 + 预览不再渲染 `parallel` 行（数据字段保留）；复跑三命令全绿（330/0/0、23/0/0、64/0），测试断言无需适配（用例不引用 `parallel`） |
+| CI 修复（版本号断言数据驱动化） | 主脑 Step 7 把 `package.json` 升到 1.14.0 后，CI 因 `test.py` 硬编码 `1.13.0` 失败（`test_c14_audit_fix`、`test_c12_version_changelog` 及 3 条级联）；已改为从 `package.json` / `CHANGELOG` 顶部动态解析版本比对，重跑 330/0/0 全绿（见 §11） |
 
 ## 1. 环境
 
@@ -45,34 +47,34 @@
 | 2 | `python -X utf8 test/test_admin_editor.py` | **0** | 23 | 0 | 0 | `tmp/test-admin-editor-final.log` |
 | 3 | `node test/cdp-print.mjs`（打印/PDF 回归，支柱 1） | **0** | 64 | 0 | 0 | `tmp/cdp-print-final.log` |
 
-隔离与端口：`test/test.py` 默认 3999 端口（复制 `server.js`+`data/`+`public/` 到系统临时目录）；**本次 3999 被主脑为用户验收启动的服务器占用，测试不触碰该进程，改用 `TEST_PORT=4010` 覆盖端口运行**（`PORT` 已支持环境变量覆盖，默认仍 3999）。`test/test_admin_editor.py` 自动选空闲端口（本轮 6621，历次 10142/6820/1469/2023/5459）启动独立服务器。**全程未触碰生产 3000 / 测试环境 3002 / 验收服务器 3999**，未写仓库 `data/`。（注：`test/test.py` 控制台标题仍打印历史字面「端口 3999」，仅为显示文案；实际绑定端口以 `PORT`/`TEST_PORT` 为准，本次实际为 4010。）
+隔离与端口：`test/test.py` 默认 3999 端口（复制 `server.js`+`data/`+`public/` 到系统临时目录）；**本次 3999 被主脑为用户验收启动的服务器占用，测试不触碰该进程，改用 `TEST_PORT=4010` 覆盖端口运行**（`PORT` 已支持环境变量覆盖，默认仍 3999）。`test/test_admin_editor.py` 自动选空闲端口（本轮 3212，历次 6621/10142/6820/1469/2023/5459）启动独立服务器。**全程未触碰生产 3000 / 测试环境 3002 / 验收服务器 3999**，未写仓库 `data/`。（注：`test/test.py` 控制台标题仍打印历史字面「端口 3999」，仅为显示文案；实际绑定端口以 `PORT`/`TEST_PORT` 为准，本次实际为 4010。）
 
 ## 3. 测试文件证据（Step 4 要求：path / pre_sha256 / post_sha256 / run_started_at / run_finished_at）
 
 | 测试文件 | pre_sha256 | post_sha256 | 文件 mtime | run_started_at | run_finished_at | 结论 |
 |---|---|---|---|---|---|---|
-| `test/test.py` | `f34df0784eca1b1ffa704585276b97ea9e2c9d27624245d206502a28df236bdc` | `f34df0784eca1b1ffa704585276b97ea9e2c9d27624245d206502a28df236bdc` | 2026-12-11T14:54:48+08:00 | **2026-12-11T14:56:15+08:00** | **2026-12-11T14:56:44+08:00** | 运行窗口内文件未变更；started 晚于 mtime（本次因 3999 被验收服务器占用，以 `TEST_PORT=4010` 运行） |
-| `test/test_admin_editor.py` | `1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f` | `1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f` | 2026-12-11T13:32:20+08:00 | **2026-12-11T14:56:44+08:00** | **2026-12-11T14:57:01+08:00** | 运行窗口内文件未变更；started 晚于 mtime |
+| `test/test.py` | `248ea6ce3f9046372996d7fbc6e1db94ac938feb6b210c2901bdc86b21e79fe7` | `248ea6ce3f9046372996d7fbc6e1db94ac938feb6b210c2901bdc86b21e79fe7` | 2026-12-11T16:58:27+08:00 | **2026-12-11T16:59:53+08:00** | **2026-12-11T17:00:24+08:00** | 运行窗口内文件未变更；started 晚于 mtime（版本断言数据驱动化后重跑；`TEST_PORT=4010`） |
+| `test/test_admin_editor.py` | `1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f` | `1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f` | 2026-12-11T13:32:20+08:00 | **2026-12-11T17:00:24+08:00** | **2026-12-11T17:00:42+08:00** | 运行窗口内文件未变更；started 晚于 mtime |
 
 - 证据原始 JSON：`tmp/evidence.json`（由 `tmp/run_evidence.py` 采集，逐文件记录 pre/post sha256、mtime、时间窗、退出码、汇总行）。
-- `test/test.py.gz`（入库部署真源）：sha256 `9dbf258052999ac68aceaefdfb75c1ad638258c215dbb574fd992c4cf23f9eba`（39984 字节），解压 sha256 = `test/test.py` sha256 = `f34df078…6bdc`，**逐字节一致**；`gzip -9 -n` 打包（header `1f8b0800 00000000 0203`）。
-- 被测实现文件 sha256 见报告头；`test/test.py.gz` 相对 HEAD 的改动仅为新增用例、PV C6 断言适配与 `TEST_PORT` 端口覆盖（见 §5.3，diff 统计：新增 415 行 / 删除 2 行 / 既有 314 用例无删除）。
+- `test/test.py.gz`（入库部署真源）：sha256 `8c015749518f96ba17345c09260ca836d611412a3af67c7ce010ec3ce16c89c9`（40295 字节），解压 sha256 = `test/test.py` sha256 = `248ea6ce…9fe7`，**逐字节一致**；`gzip -9 -n` 打包（header `1f8b0800 00000000 0203`）。
+- 被测实现文件 sha256 见报告头；`test/test.py.gz` 相对当前 HEAD 的改动仅版本断言数据驱动化（见 §5.3，diff 统计：新增 26 行 / 删除 15 行 / 既有 314 用例无删除）。
 
 ### 3.1 证据块（机器可解析：`check_spec --stage verify`）
 
 以下字段行由 `check_spec.py` 解析（`- 字段: 值` 格式），pre/post 为运行窗口前后文件 SHA-256（运行窗口内文件未变更，故两者相同）：
 
 - path: test/test.py
-- pre_sha256: f34df0784eca1b1ffa704585276b97ea9e2c9d27624245d206502a28df236bdc
-- post_sha256: f34df0784eca1b1ffa704585276b97ea9e2c9d27624245d206502a28df236bdc
-- run_started_at: 2026-12-11T14:56:15+08:00
-- run_finished_at: 2026-12-11T14:56:44+08:00
+- pre_sha256: 248ea6ce3f9046372996d7fbc6e1db94ac938feb6b210c2901bdc86b21e79fe7
+- post_sha256: 248ea6ce3f9046372996d7fbc6e1db94ac938feb6b210c2901bdc86b21e79fe7
+- run_started_at: 2026-12-11T16:59:53+08:00
+- run_finished_at: 2026-12-11T17:00:24+08:00
 
 - path: test/test_admin_editor.py
 - pre_sha256: 1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f
 - post_sha256: 1a9114859d5d632f3d2cbd879541e0330859dfb54ccd44a1ef3b6ce3d849df1f
-- run_started_at: 2026-12-11T14:56:44+08:00
-- run_finished_at: 2026-12-11T14:57:01+08:00
+- run_started_at: 2026-12-11T17:00:24+08:00
+- run_finished_at: 2026-12-11T17:00:42+08:00
 
 ## 4. 用例清单（C1–C14 全覆盖）
 
@@ -83,14 +85,14 @@
 | C1 | `test_c1_admin_layout_split` | `test/test_admin_editor.py` | T2 | ✅ PASS | 两区同时在 DOM；宽高 > 0；`editPane.x < previewPane.x`；两区 Δy=0px；预览区宽 > 编辑区×1.5；右栏 A4 白纸存在 |
 | C1（失败行为） | `test_c1_layout_stacked_under_900` | 同上 | T2 | ✅ PASS | 800px 视口预览区在编辑区下方（y 10552.67 > 134.39+100）；两区 x 对齐；仍同时存在 DOM；恢复 1440px 回到分栏 |
 | C2 | `test_c2_form_groups` | 同上 | T2 | ✅ PASS | `.edit-group`=7；data-group 顺序 personal/version/experience/education/skills/projects/honors；标题顺序固定；6 个「所有版本共享」+1 个 own 徽标；版本分组标题含「当前版本专属」；切版本后顺序不变 |
-| C3 | `test_c3_live_preview` | 同上 | T2 | ✅ PASS | 姓名/简介/优势/经历/技能/项目/荣誉证书 7 项输入→预览实测 41–53ms（均 ≤300ms）；预览不写 `data/resume.json`（sha256 不变） |
+| C3 | `test_c3_live_preview` | 同上 | T2 | ✅ PASS | 姓名/简介/优势/经历/技能/项目/荣誉证书 7 项输入→预览实测 47–59ms（均 ≤300ms）；预览不写 `data/resume.json`（sha256 不变） |
 | C4 | `test_c4_version_switch` | 同上 | T2 | ✅ PASS | 4 个版本 tab（ai/fullstack/erp/pm）且文案=versions[k].label；切 fullstack 后 `#ver_title`=versions.fullstack.title；共享 `#base_name` 不变；预览求职意向随版本变化；仅 1 个 tab 激活；版本分组徽标跟随；切回 ai 恢复 |
 | C5 | `test_c5_a4_paper_sections` | 同上 | T2 | ✅ PASS | 白纸 900×1272.84，`|h−w×297/210|=0.013px ≤ 2px`；9 个 `[data-sec]` = avatar/name/basic/advantages/experience/education/skills/projects/honors；姓名非空；切版本后仍 9 区块 |
 | C6 | `test_c6_single_source_of_truth` | `test/test.py` | T1 | ✅ PASS | 保存前后 data/ 顶层只有 1 份 `resume.json`；base.name 一次修改四版本共用；`versions.ai.title` 独立更新且其他版本 title 不受影响；保存后无 `.tmp` 残留（tmp+rename 原子写）；保存失败文件字节不变 |
 | C7 | `test_c7_save_validation` | `test/test.py` | T1 | ✅ PASS | 合法保存 200 `{ok:true}`；文件内容/字节更新；数据源信息 size/mtime 刷新；缺 base 400 且不写入；`<script>` 危险内容 400 且不写入；无 `.tmp` 残留 |
 | C8 | `test_c8_backup_before_save` | `test/test.py` | T1 | ✅ PASS | 保存前自动生成备份；文件名匹配 `resume-YYYYMMDD-HHmmss.json`；备份内容=保存前旧版（逐字节）；连续 12 次保存后恰好 10 版；`/api/backups` 最多 10 条且 mtime 倒序 |
 | C9 | `test_c9_restore_backup` | `test/test.py` | T1 | ✅ PASS | 回滚 200 且文件内容=选中备份（逐字节）；回滚前先备份当前版（备份目录存在与回滚前内容一致的备份）；4 种非法文件名 400；不存在 404；损坏备份 500 且原数据不变 |
-| C10 | `test_c10_draft_restore` | `test/test_admin_editor.py` | T2 | ✅ PASS | 输入后 504ms 写入 localStorage（500ms 防抖 + 调度误差 ≤50ms）；结构含 base/versions/en/savedAt；刷新提示「检测到未保存草稿」；恢复回表单；保存成功清除草稿；草稿损坏提示「草稿已损坏」且不白屏 |
+| C10 | `test_c10_draft_restore` | `test/test_admin_editor.py` | T2 | ✅ PASS | 输入后 502ms 写入 localStorage（500ms 防抖 + 调度误差 ≤50ms）；结构含 base/versions/en/savedAt；刷新提示「检测到未保存草稿」；恢复回表单；保存成功清除草稿；草稿损坏提示「草稿已损坏」且不白屏 |
 | C11 | `test_c11_source_info` | `test/test.py` | T1 | ✅ PASS | 200 `{ok:true}`；① 路径 `data/resume.json`（相对）② size=实际 stat ③ mtime 与实际差 ≤2s ④ 结构统计（版本/技能组/项目）与实际数据一致 ⑤ 备份数量与最近时间=备份列表首条；响应无绝对路径 |
 | C12 | `test_c12_keep_features` | `test/test.py` | T1 | ✅ PASS | `/api/interview` 200 含 categories；未登录 save 401、登录 save 200；`/api/stats` 未登录 401、登录 200 且 4 版本六字段；`/admin` 200；`admin.js` 含面试题库/访问统计/分享导出实现；四版本页 200 |
 | C12（运行时） | `test_c12_admin_tabs_runtime` | `test/test_admin_editor.py` | T2 | ✅ PASS | 顶部 tab=简历数据源/面试题库/访问统计；面试题库渲染 7 分类；访问统计 4 KPI；切回复编辑器；分享区 4 复制 + 4 导出按钮；头像上传控件存在 |
@@ -125,7 +127,12 @@
 
 ### 5.3 既有测试文件改动范围（diff 证据）
 
-`test/test.py` 相对 HEAD 版本（从 `HEAD:test/test.py.gz` 解压比对）：**新增 415 行 / 删除 2 行**，改动仅 4 处：① 文件头 docstring +2 行（新增 [ADMIN] 段说明）；② PV C6 静态断言 +5 行注释、1 行替换为 2 行（语义等价）；③ 新增 [ADMIN] 段 +405 行（16 条用例，含 §7 1MB 超限 413 断言）；④ `PORT` 定义 1 行改为支持 `TEST_PORT` 环境变量覆盖（默认仍 3999，本次因 3999 被验收服务器占用改用 4010）。完整 diff：`tmp/test-py-diff.txt`。
+`test/test.py` 改动范围（两个比较基准）：
+
+- **相对原始基线 `7a69829`（本次测试新增前）**：新增 441 行 / 删除 17 行 —— ① 文件头 docstring +2 行（[ADMIN] 段说明）；② PV C6 静态断言 +5 行注释、1 行替换为 2 行（语义等价）；③ 新增 [ADMIN] 段 +405 行（16 条用例，含 §7 1MB 超限 413 断言）；④ `PORT` 定义 1 行改为支持 `TEST_PORT` 环境变量覆盖；⑤ 版本号断言数据驱动化（见下）。
+- **相对当前 HEAD `3d56faa`（已含 ADMIN 段 / `TEST_PORT` / v1.14.0 提交）**：新增 26 行 / 删除 15 行 —— 仅 `test_c14_audit_fix` 与 `test_c12_version_changelog` 两个用例的版本号断言由硬编码 `1.13.0` 改为数据驱动（从 `package.json` 读当前版本、从 `CHANGELOG` 顶部解析 `[x.y.z]` 比对），未删除任何用例、未放宽其他断言。
+
+完整 diff：`tmp/test-py-diff.txt`。
 
 ## 6. 支柱 2：新功能结果
 
@@ -142,8 +149,8 @@
 | `test_c1_admin_layout_split` | editPane 430×663.61 @x20；previewPane 950×663.61 @x470；Δy=0 | ✅ PASS |
 | `test_c1_layout_stacked_under_900` | 800px：edit y=134.39，preview y=10538.67（上下堆叠），x 均为 20 | ✅ PASS |
 | `test_c5_a4_paper_sections` | paper 900×1272.84；`|h−w×297/210|`=0.013px；9 区块 | ✅ PASS |
-| `test_c3_live_preview` | 姓名 44ms / 简介 54ms / 优势 52ms / 经历 59ms / 技能 52ms / 项目 57ms / 荣誉证书 51ms（阈值 300ms） | ✅ PASS |
-| `test_c10_draft_restore` | 输入→localStorage 512ms（500ms 防抖）；刷新提示/恢复/保存清除/损坏提示全部通过 | ✅ PASS |
+| `test_c3_live_preview` | 姓名 48ms / 简介 58ms / 优势 59ms / 经历 47ms / 技能 52ms / 项目 54ms / 荣誉证书 56ms（阈值 300ms） | ✅ PASS |
+| `test_c10_draft_restore` | 输入→localStorage 502ms（500ms 防抖）；刷新提示/恢复/保存清除/损坏提示全部通过 | ✅ PASS |
 | `test_c4_version_switch` / `test_c2_form_groups` / `test_c12_admin_tabs_runtime` / §7 用例 | 见 §4 与日志 | ✅ PASS |
 
 ## 7. 异常路径结果（只测 spec §7 声明项）
@@ -186,7 +193,7 @@
 - **只读测试**：测试员未修改 `server.js` / `public/*` / `data/`（`server.js` 的 §7 413 修复由后端完成，测试侧只改 `test/` 与报告）；未发真实消息；未写真实业务数据。仓库 `git status --porcelain -- data/` 为空，`data/` 无 `backups` 残留（`cdp-print.mjs` 以真实目录只读启动时服务端会创建空 `data/backups/`，本次已再次删除）。
 - **端口**：`test.py` 默认 3999，支持 `TEST_PORT` 覆盖；**本次 3999 被主脑为用户验收启动的服务器（密码 review123）占用，测试不触碰该进程，改用 `TEST_PORT=4010` 运行**；浏览器测试自动选空闲端口（本轮 6621，历次 10142/6820/1469/2023）；全程未监听/触碰 3000（生产）、3002（测试环境）与验收服务器 3999。
 - **临时副本**：两个测试均复制 `server.js`+`data/`+`public/` 到系统临时目录运行，结束自动删除。
-- **测试残留（`tmp/`，Step 9 清理）**：`tmp/test-py-final.log`、`tmp/test-admin-editor-final.log`、`tmp/cdp-print-final.log`、`tmp/evidence.json`、`tmp/run_evidence.py`、`tmp/pw-probe.log`、`tmp/pw_probe.py`、`tmp/pw_admin_probe.py`、`tmp/probe_edge.py`、`tmp/dbg_fatal.py`、`tmp/baseline-test.log`、`tmp/baseline-test2.log`、`tmp/test-py-diff.txt`、`tmp/admin-editor-run1.log`、`tmp/test-run2.log`、`tmp/test-run3.log`、`tmp/test-run4-413.log`、`tmp/admin-editor-run2.log`、`tmp/cdp-print-final2.log`、`tmp/test-run5-accept.log`、`tmp/test-run6-testport.log`、`tmp/admin-editor-run3.log`、`tmp/cdp-print-final3.log`。
+- **测试残留（`tmp/`，Step 9 清理）**：`tmp/test-py-final.log`、`tmp/test-admin-editor-final.log`、`tmp/cdp-print-final.log`、`tmp/evidence.json`、`tmp/run_evidence.py`、`tmp/pw-probe.log`、`tmp/pw_probe.py`、`tmp/pw_admin_probe.py`、`tmp/probe_edge.py`、`tmp/dbg_fatal.py`、`tmp/baseline-test.log`、`tmp/baseline-test2.log`、`tmp/test-py-diff.txt`、`tmp/admin-editor-run1.log`、`tmp/test-run2.log`、`tmp/test-run3.log`、`tmp/test-run4-413.log`、`tmp/admin-editor-run2.log`、`tmp/cdp-print-final2.log`、`tmp/test-run5-accept.log`、`tmp/test-run6-testport.log`、`tmp/admin-editor-run3.log`、`tmp/cdp-print-final3.log`、`tmp/test-run7-versionfix.log`、`tmp/head-test.py.gz`。
 - **入库产物**：`test/test.py.gz` 已用 `gzip -9 -n` 重新打包并与明文逐字节校验；`test/test_admin_editor.py` 为新增测试文件（未加入 `package.json`，Playwright 仅为测试环境依赖，不进入线上产物）。
 
 ## 11. 给主脑的待办 / 观察项
@@ -197,3 +204,4 @@
 4. **打印回归**：`node test/cdp-print.mjs` 64/64 通过；该脚本以真实 `data/` 只读启动服务器，会在仓库创建空 `data/backups/`（本次已清理），后续复跑需复查残留。
 5. **验收调整（已复跑通过，无需再处理）**：编辑区移除「并行说明」+ 预览不渲染 `parallel`（数据字段保留），`public/admin.js` 新 sha256 `79d40e35…c0f7`；测试断言无需适配，三命令全绿（详见 §9.1）。
 6. **端口覆盖说明（本次环境约束）**：用户验收服务器占用 3999（不可停），`test/test.py` 的 `PORT` 已改为支持 `TEST_PORT` 覆盖（默认仍 3999），本次以 `TEST_PORT=4010` 运行；未触碰验收服务器进程。
+7. **版本号断言数据驱动化（CI 修复，已解决）**：根因 = Step 7 主脑把 `package.json` 升到 1.14.0，而 `test.py` 的 `test_c14_audit_fix` / `test_c12_version_changelog` 仍硬编码断言 `1.13.0`，CI 因此失败并级联 `test_c11_core_regression`、`C4*`、`test_c10_zero_deps_no_regression`。修复 = 从 `package.json` 读当前版本、从 `CHANGELOG.md` 顶部解析首个 `[x.y.z]` 动态比对（保留「pkg 版本 == CHANGELOG 顶部版本」与「形如 x.y.z」语义），以后升级版本无需再改测试；`test/test.py.gz` 已重打包并解压逐字节一致，重跑 330/0/0。
