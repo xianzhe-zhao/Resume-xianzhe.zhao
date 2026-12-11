@@ -11,6 +11,7 @@
 - **测试**：`test/test.py` 新增 `[PV]` 段 10 用例 / 102 子断言（C1–C10）；全量 314/314 exit 0、浏览器 UI 53/53、打印 PDF 64/64
 
 **测试**：`python -X utf8 test/test.py` 314 通过 / 0 失败 / 0 跳过（exit 0）；`test/test.py.gz` 重打包解压一致 True；`node test/cdp-print.mjs` 64/64；headless Chrome UI 53/53
+**生产部署**：PR #35 合并（merge commit `7a69829`）→ Deploy to Production success（run 48684918584）；生产 `/ai` `/fullstack` `/admin` `/api/data` 200、`/api/stats` 未登录 401；`admin.js` 产物 SHA-256 与本地一致、`admin.css` 归一化后一致（仅 CRLF/LF 差异）
 **影响面**：`server.js`（页面路由 + 新 API）、`public/admin.js` / `public/admin.css`（统计 tab）、`scripts/ci-deploy.sh`、`.gitignore`、`docs/deploy-runbook.md`（核心功能 6）；主站 `public/app.js` / `public/style.css` 零改动
 **回滚**：`git revert` 本次提交
 
