@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>admin 重设计 · 可视化简历编辑器（左编辑 + 右 A4 预览）— 方案分析（issue #36）</title>
+<style>
+/* ============================================================
+   方案分析页 · 可视化简历编辑器（issue #36）
+   暖色 8 区令牌（与 public/admin.css :root 同源）
+   零依赖单文件，可离线打开；演示区可真实编辑并实时预览
+   ============================================================ */
+:root {
+  --bg: #faf5ec;
+  --bg-soft: #f1e7d3;
+  --surface: #fffdf8;
+  --ink: #3d3529;
+  --muted: #6b5d49;
+  --accent: #e08a3c;
+  --accent-deep: #c26e24;
+  --accent-ink: #9a5518;
+  --accent-soft: #f7e7cd;
+  --line: #e8dcc4;
+  --err: #a0453a;
+  --ok: #4f7a3a;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-pill: 999px;
+  --shadow: 0 2px 14px rgba(61, 53, 41, .07);
+  --shadow-lg: 0 10px 32px rgba(61, 53, 41, .14);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --font: 'Jost', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.page-head { padding: 44px 0 26px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: .12em; color: var(--accent-ink); text-transform: uppercase; }
+.page-head h1 { margin-top: 8px; font-size: 29px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.page-head .sub { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px 26px;
+  margin-bottom: 22px;
+}
+.card h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 6px; }
+.card .lead { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
+h3 { font-size: 15px; font-weight: 700; margin: 16px 0 8px; }
+p { margin: 8px 0; }
+code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+}
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.verdict {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 70%);
+}
+.verdict .tag {
+  display: inline-block;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  margin-bottom: 10px;
+}
+.verdict h2 { font-size: 20px; }
+.verdict ul { margin: 10px 0 0 20px; }
+.verdict li { margin: 5px 0; }
+
+/* 决策树 */
+.tree { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.tree-node { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-soft); padding: 13px 16px; }
+.tree-q { font-size: 14px; font-weight: 700; margin-bottom: 9px; }
+.tree-q .badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 9px;
+  font-size: 11.5px;
+  color: var(--accent-ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.branch { display: flex; flex-direction: column; gap: 6px; }
+.branch-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+}
+.branch-item .pick {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  margin-top: 2px;
+}
+.branch-item.recommend { border-color: var(--accent); background: var(--accent-soft); }
+.branch-item.recommend .pick { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+.branch-item .why { color: var(--muted); font-size: 12.5px; display: block; margin-top: 2px; }
+
+/* ---------- 产品演示 ---------- */
+.demo-shell {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  padding: 14px;
+}
+.demo-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+.demo-topbar h4 { font-size: 15px; font-weight: 700; }
+.ver-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; background: var(--bg-soft); border-radius: var(--radius-pill); }
+.ver-tab {
+  padding: 5px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color .16s var(--ease), color .16s var(--ease);
+}
+.ver-tab:hover { color: var(--ink); }
+.ver-tab.active { color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.draft-state { font-size: 12px; color: var(--ok); }
+.btn {
+  height: 34px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color .16s var(--ease), background-color .16s var(--ease), transform .16s var(--ease);
+}
+.btn:hover { border-color: var(--muted); }
+.btn:active { transform: scale(.97); }
+.btn.primary { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+.btn.mini { height: 28px; padding: 0 11px; font-size: 12px; }
+
+.demo-grid { display: grid; grid-template-columns: 430px 1fr; gap: 14px; height: 660px; }
+.edit-pane {
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.edit-pane::-webkit-scrollbar { width: 8px; }
+.edit-pane::-webkit-scrollbar-thumb { background: var(--accent-soft); border-radius: var(--radius-pill); }
+.group { margin-bottom: 18px; }
+.group > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  color: var(--accent-ink);
+}
+.group > h3::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+.field { margin-bottom: 10px; }
+.field label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.field input, .field textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-xs);
+  outline: none;
+  transition: border-color .16s var(--ease);
+}
+.field textarea { resize: vertical; line-height: 1.55; }
+.field input:focus, .field textarea:focus { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.field-hint { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+.preview-pane {
+  overflow-y: auto;
+  padding: 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.preview-pane::-webkit-scrollbar { width: 8px; }
+.preview-pane::-webkit-scrollbar-thumb { background: var(--accent-soft); border-radius: var(--radius-pill); }
+.paper {
+  width: 100%;
+  max-width: 470px;
+  min-height: 660px;
+  margin: 0 auto;
+  padding: 34px 34px 40px;
+  background: #ffffff;
+  border-radius: 3px;
+  box-shadow: 0 6px 24px rgba(61, 53, 41, .16);
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: #33302b;
+}
+.paper-head { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #e8dcc4; }
+.paper-avatar {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #f7e7cd;
+  color: #c26e24;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.paper-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.paper-head h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.paper-meta { margin-top: 4px; font-size: 11.5px; color: #6b5d49; }
+.paper-contact { margin-top: 3px; font-size: 11.5px; color: #6b5d49; }
+.paper-sec { margin-top: 16px; }
+.paper-sec > h2 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #9a5518;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #eadfca;
+  margin-bottom: 8px;
+}
+.paper-summary { margin-bottom: 6px; }
+.paper-adv { margin: 4px 0 0 16px; }
+.paper-adv li { margin: 3px 0; }
+.paper-adv strong { color: #33302b; }
+.paper-exp-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.paper-exp-head span { flex: none; color: #6b5d49; font-size: 11.5px; }
+.paper-exp-role { color: #6b5d49; font-size: 11.5px; margin-bottom: 4px; }
+.paper-proj { margin-top: 7px; padding-left: 10px; border-left: 2px solid #f0e3cb; }
+.paper-proj-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.paper-proj-head span { flex: none; color: #6b5d49; font-size: 11px; }
+.paper-stack { font-size: 11px; color: #9a5518; margin: 2px 0; }
+.paper-items { margin: 3px 0 0 15px; font-size: 12px; }
+.paper-items li { margin: 2px 0; }
+.paper-items strong { color: #33302b; }
+.paper-edu-head { display: flex; justify-content: space-between; gap: 10px; }
+.paper-edu-head span { color: #6b5d49; font-size: 11.5px; }
+.paper-skill-row { display: flex; gap: 8px; margin: 3px 0; font-size: 12px; }
+.paper-skill-name { flex: none; width: 76px; font-weight: 600; color: #6b5d49; }
+.paper-skill-items { flex: 1; }
+.paper-proj-block { margin: 6px 0; }
+.paper-honor { margin: 3px 0 0 16px; font-size: 12px; }
+
+/* 数据模型 */
+.model-box {
+  padding: 16px 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.model-file {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  margin-bottom: 10px;
+}
+.model-tree { display: flex; flex-direction: column; gap: 10px; }
+.model-branch {
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.model-key {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: 8px;
+}
+.model-tag {
+  display: inline-block;
+  padding: 1px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+.model-tag.shared { color: var(--surface); background: var(--accent); }
+.model-tag.own { color: var(--accent-ink); background: var(--accent-soft); border: 1px solid var(--accent); }
+.model-items { margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.model-items b { color: var(--ink); font-family: var(--mono); font-size: 12px; }
+.demo-note-bar {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.demo-note-bar b { color: var(--accent-ink); }
+.demo-note-bar code { font-size: 11.5px; }
+
+/* 交互说明 */
+.feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.feature {
+  padding: 13px 15px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.feature strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+.feature span { font-size: 12.5px; color: var(--muted); }
+
+/* 对比表 */
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--bg-soft); }
+tr.recommend-row td { background: var(--accent-soft); }
+tr.recommend-row td:first-child { font-weight: 700; color: var(--accent-ink); }
+
+/* 范围清单 */
+.scope-list { margin: 8px 0 0 20px; }
+.scope-list li { margin: 6px 0; }
+.check { color: var(--ok); font-weight: 700; }
+.pending { color: var(--accent-ink); font-weight: 700; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 1000;
+  max-width: calc(100vw - 40px);
+  padding: 11px 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition: opacity .24s var(--ease), transform .24s var(--ease);
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+footer { padding: 22px 0 46px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .demo-grid { grid-template-columns: 1fr; height: auto; }
+  .edit-pane { max-height: 480px; }
+  .preview-pane { max-height: 720px; }
+  .feature-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">ship-it 方案分析 · 2026-12-11</p>
+    <h1>admin 重设计：可视化简历编辑器（左编辑 + 右 A4 预览）</h1>
+    <p class="sub">issue #36 · 轨道 feature · 形态 2 中改 · 团队模式 · 零依赖 · 暖色 8 区令牌</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 结论 -->
+  <section class="card verdict">
+    <span class="tag">推荐结论</span>
+    <h2>左栏表单编辑 + 右栏 A4 白纸实时预览，四版本可切换</h2>
+    <p class="lead">admin 以「编辑 → 实时预览 → 保存」为主线：左边按区块改内容（个人信息 / 当前版本 / 工作经历 / 教育 / 技能 / 项目 / 荣誉证书），右边白纸简历随输入实时渲染；顶部切换 AI 产品 / 全栈 / ERP / PM 四版本；底部统一保存写回 <code>data/resume.json</code>，保存前自动备份最近 10 版、支持一键回滚，草稿自动保留刷新不丢。</p>
+    <ul>
+      <li><strong>理由 1</strong>：你给的截图就是这种「左编辑右预览」的工作方式——改一个字右边立刻能看到简历上的效果，不用切页面核对。</li>
+      <li><strong>理由 2</strong>：数据仍是 <code>data/resume.json</code>，预览从同一份 JSON 实时渲染，保存后主站四个版本页同步生效，不引入第二份数据源。</li>
+      <li><strong>理由 3</strong>：零依赖约束下，表单 + A4 预览用原生 HTML/CSS/JS 即可实现；长文本用纯文本（每行一条自动排成列表），不改数据格式、不动主站渲染。</li>
+    </ul>
+  </section>
+
+  <!-- 决策树 -->
+  <section class="card">
+    <h2>决策树</h2>
+    <p class="lead">本轮已与你确认的四个决策；下方产品演示可实际编辑体验。</p>
+    <div class="tree">
+      <div class="tree-node">
+        <div class="tree-q"><span class="badge">决策 1</span>编辑模式用什么形式？</div>
+        <div class="branch">
+          <div class="branch-item recommend"><span class="pick">已选</span><span><strong>表单分区编辑</strong>：按区块填表（个人信息 / 当前版本 / 工作经历 / 教育 / 技能 / 项目 / 荣誉证书），长文本用多行文本框。<span class="why">理由：与截图左侧一致，结构化字段用表单最直接；比原始 JSON 文本更不容易改坏。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>Markdown 源码编辑</strong>：左侧写 Markdown，右侧渲染。<span class="why">理由：自由度更高，但结构化字段（生日/电话/时间）也要写进文本，日常小改更麻烦。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>原始 JSON 编辑</strong>：直接改 JSON 文本。<span class="why">理由：你已明确否定这种模式。</span></span></div>
+        </div>
+      </div>
+      <div class="tree-node">
+        <div class="tree-q"><span class="badge">决策 2</span>预览按哪种模板渲染？</div>
+        <div class="branch">
+          <div class="branch-item recommend"><span class="pick">已选</span><span><strong>A4 白纸简历模板</strong>：白底 A4 版式，头像 + 姓名 + 基本信息 + 个人优势 + 工作经历 + 教育 + 技能 + 项目 + 荣誉证书。<span class="why">理由：与截图一致，打印 / 导出 PDF 友好；暖色只做标题与分隔线点缀，保持简历专业感。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>主站简历页样式</strong>（网页版 8 区）。<span class="why">理由：预览与线上页面一致，但不是 A4 打印版式。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>Markdown 文档风</strong>。<span class="why">理由：简洁但没有简历版式，打印效果一般。</span></span></div>
+        </div>
+      </div>
+      <div class="tree-node">
+        <div class="tree-q"><span class="badge">决策 3</span>编辑与预览怎么摆？</div>
+        <div class="branch">
+          <div class="branch-item recommend"><span class="pick">已选</span><span><strong>左右分栏实时预览</strong>：左编辑、右预览，输入即刷新，A4 白纸可滚动。<span class="why">理由：与截图一致；改一处立刻看到效果，不用来回切换。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>编辑 / 预览 tab 切换</strong>。<span class="why">理由：全屏更专注，但改完要切过去核对，效率低。</span></span></div>
+        </div>
+      </div>
+      <div class="tree-node">
+        <div class="tree-q"><span class="badge">决策 4</span>长文本要不要格式化能力？</div>
+        <div class="branch">
+          <div class="branch-item recommend"><span class="pick">已选</span><span><strong>纯文本</strong>：只能换行；简历列表本来就用「每行一条」表达（数据里已是数组），预览自动排成圆点列表。<span class="why">理由：不改数据格式、不动主站渲染、零依赖最稳；加粗等样式以后需要再另开需求。</span></span></div>
+          <div class="branch-item"><span class="pick">未选</span><span><strong>Markdown 子集 / 富文本工具栏</strong>。<span class="why">理由：需要同步改主站渲染或引入 HTML 清洗，超出本次「主站不改」约束。</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据模型 -->
+  <section class="card">
+    <h2>数据模型：只有一份 resume.json</h2>
+    <p class="lead">四个版本 tab 不是四份数据，而是同一份 JSON 的四个编辑视角——共享字段只有一份，版本专属字段本来就应该各不相同。</p>
+    <div class="model-box">
+      <div class="model-file">data/resume.json（唯一数据源；保存时整份原子写入，不分版本各存一份）</div>
+      <div class="model-tree">
+        <div class="model-branch">
+          <span class="model-key">base</span><span class="model-tag shared">所有版本共享</span>
+          <div class="model-items">姓名 / 手机 / 微信 / 邮箱 / 期望城市 / 工作年限 / 证书 / 荣誉 / 技能 / 工作经历 / 教育 / 个人项目</div>
+        </div>
+        <div class="model-branch">
+          <span class="model-key">versions</span><span class="model-tag own">各版本独立</span>
+          <div class="model-items">
+            <div><b>ai</b>：求职意向 / 个人简介 / 核心优势 / 主打项目</div>
+            <div><b>fullstack</b>：同上，内容不同</div>
+            <div><b>erp</b>：同上，内容不同</div>
+            <div><b>pm</b>：同上，内容不同</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top: 10px;">举例：在「AI 产品」tab 改姓名 → 切到「全栈开发」看到的是同一个新姓名（共享一份，不会分裂）；在「AI 产品」tab 改求职意向 → 只影响 AI 版本，其他版本各自的求职意向不变（本来就应该不同）。</p>
+  </section>
+
+  <!-- 产品演示 -->
+  <section class="card">
+    <h2>产品演示（可实际编辑）</h2>
+    <p class="lead">下面是真实可交互的演示：左边改任意字段，右边白纸简历实时更新；顶部切换四个版本，右边「当前版本」区块跟着变。数据为脱敏示例。</p>
+    <div class="demo-shell">
+      <div class="demo-topbar">
+        <h4>简历管理后台</h4>
+        <div class="ver-tabs" id="verTabs">
+          <button class="ver-tab active" data-ver="ai">AI 产品</button>
+          <button class="ver-tab" data-ver="fullstack">全栈开发</button>
+          <button class="ver-tab" data-ver="erp">ERP 产品</button>
+          <button class="ver-tab" data-ver="pm">项目管理</button>
+        </div>
+        <div class="topbar-right">
+          <span class="draft-state" id="draftState">草稿已自动保存</span>
+          <button class="btn" id="backupBtn">备份与回滚</button>
+          <button class="btn primary" id="saveBtn">保存并生效</button>
+        </div>
+      </div>
+      <p class="demo-note-bar">四个版本 tab 只是<b>编辑视角</b>：姓名、手机、工作经历、教育、技能、项目等为<b>所有版本共享</b>（同一份数据，改一次全生效）；求职意向 / 简介 / 核心优势为<b>当前版本专属</b>。保存永远写整份 <code>data/resume.json</code>（一份），不会分成四份。</p>
+      <div class="demo-grid">
+        <!-- 编辑区 -->
+        <div class="edit-pane" id="editPane">
+          <div class="group">
+            <h3>个人信息（所有版本共享）</h3>
+            <div class="field-grid">
+              <div class="field"><label>姓名</label><input data-bind="base.name" value=""></div>
+              <div class="field"><label>工作年限</label><input data-bind="base.workYears" value=""></div>
+              <div class="field"><label>手机</label><input data-bind="base.phone" value=""></div>
+              <div class="field"><label>微信</label><input data-bind="base.wechat" value=""></div>
+              <div class="field"><label>邮箱</label><input data-bind="base.email" value=""></div>
+              <div class="field"><label>期望城市</label><input data-bind="base.city" value=""></div>
+            </div>
+          </div>
+          <div class="group">
+            <h3>当前版本专属（<span id="curVerName">AI 产品</span>）</h3>
+            <div class="field"><label>求职意向 / 职位标题</label><input data-bind="ver.title" value=""></div>
+            <div class="field"><label>个人简介</label><textarea data-bind="ver.summary" rows="2"></textarea></div>
+            <div class="field"><label>核心优势（每行一条：标题|描述）</label><textarea data-bind="ver.advantages" rows="4"></textarea><div class="field-hint">例：AI 落地经验|从 0 到 1 搭建企业 RAG 问答平台</div></div>
+          </div>
+          <div class="group">
+            <h3>工作经历（所有版本共享）</h3>
+            <div class="field-grid">
+              <div class="field"><label>公司</label><input data-bind="base.experience.0.company" value=""></div>
+              <div class="field"><label>职位</label><input data-bind="base.experience.0.role" value=""></div>
+              <div class="field"><label>时间段</label><input data-bind="base.experience.0.period" value=""></div>
+              <div class="field"><label>地点</label><input data-bind="base.experience.0.location" value=""></div>
+            </div>
+            <div class="field"><label>项目段标题</label><input data-bind="base.experience.0.projects.0.title" value=""></div>
+            <div class="field"><label>项目段技术栈</label><input data-bind="base.experience.0.projects.0.stack" value=""></div>
+            <div class="field"><label>项目要点（每行一条：标签|内容）</label><textarea data-bind="base.experience.0.projects.0.items" rows="4"></textarea></div>
+          </div>
+          <div class="group">
+            <h3>教育经历（所有版本共享）</h3>
+            <div class="field-grid">
+              <div class="field"><label>学校</label><input data-bind="base.education.0.school" value=""></div>
+              <div class="field"><label>时间段</label><input data-bind="base.education.0.period" value=""></div>
+            </div>
+            <div class="field"><label>专业 / 详情</label><input data-bind="base.education.0.detail" value=""></div>
+          </div>
+          <div class="group">
+            <h3>技能（所有版本共享 · 每行一组：分组名: 技能1, 技能2）</h3>
+            <div class="field"><textarea id="skillInput" rows="4"></textarea></div>
+          </div>
+          <div class="group">
+            <h3>个人项目（所有版本共享）</h3>
+            <div class="field"><label>项目标题</label><input data-bind="base.projects.0.title" value=""></div>
+            <div class="field"><label>项目描述</label><textarea data-bind="base.projects.0.desc" rows="2"></textarea></div>
+            <div class="field"><label>项目要点（每行一条）</label><textarea id="projItemsInput" rows="3"></textarea></div>
+          </div>
+          <div class="group">
+            <h3>荣誉证书（所有版本共享）</h3>
+            <div class="field"><label>证书（每行一条）</label><textarea id="certsInput" rows="2"></textarea></div>
+            <div class="field"><label>荣誉（每行一条）</label><textarea id="honorsInput" rows="2"></textarea></div>
+          </div>
+        </div>
+        <!-- 预览区 -->
+        <div class="preview-pane">
+          <div class="paper" id="paper"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 交互说明 -->
+  <section class="card">
+    <h2>交互规则（实现契约依据）</h2>
+    <div class="feature-grid">
+      <div class="feature"><strong>实时渲染</strong><span>编辑区任意字段变化 → 右栏白纸立即重渲染，无需点保存。</span></div>
+      <div class="feature"><strong>四版本切换</strong><span>顶部 tab 切换 AI 产品 / 全栈 / ERP / PM；个人信息、技能、经历等共享，title/summary/advantages 按版本切换。</span></div>
+      <div class="feature"><strong>底部统一保存</strong><span>保存按钮触发校验（结构 + 危险内容），通过后自动备份旧版再原子写入 <code>data/resume.json</code>；失败不写入并提示。</span></div>
+      <div class="feature"><strong>草稿自动保留</strong><span>编辑中定时把草稿存 localStorage；刷新页面提示「检测到未保存草稿，是否恢复」。</span></div>
+      <div class="feature"><strong>备份与回滚</strong><span>每次保存前备份到 <code>data/backups/</code>，保留最近 10 版；面板列出时间/大小，可一键回滚（回滚前再备份当前版）。</span></div>
+      <div class="feature"><strong>保留现有能力</strong><span>面试题库 tab、访问统计 tab、头像上传、分享与导出（四版本链接 + 导出独立 HTML）全部保留。</span></div>
+      <div class="feature"><strong>数据唯一性（不变式）</strong><span>只有一份 <code>data/resume.json</code>：共享字段四个版本共用一份，版本专属字段按 versions 各自独立；保存是整份原子写入，不存在「四个入口各存一份」。切换版本只切换编辑视角，不改变数据归属。</span></div>
+    </div>
+  </section>
+
+  <!-- 对比 -->
+  <section class="card">
+    <h2>与旧版 admin 的对比</h2>
+    <table>
+      <thead><tr><th>维度</th><th>旧版 admin（表单 + 无预览）</th><th>新版（左编辑 + 右 A4 预览）</th></tr></thead>
+      <tbody>
+        <tr class="recommend-row"><td>改完是否知道效果</td><td>要另开主站页面核对</td><td>右侧实时渲染，改一个字立刻可见</td></tr>
+        <tr><td>页面结构</td><td>单栏表单长页</td><td>左右分栏：编辑区 + 预览区</td></tr>
+        <tr><td>版本切换</td><td>顶部版本 tab 切换编辑</td><td>版本 tab 同时切换编辑区与预览区</td></tr>
+        <tr><td>数据源</td><td><code>data/resume.json</code></td><td>不变（同一份 JSON）</td></tr>
+        <tr><td>保存 / 备份</td><td>保存 + 无备份</td><td>保存 + 自动备份 10 版 + 界面回滚 + 草稿保留</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 范围清单 -->
+  <section class="card">
+    <h2>范围清单（issue #36）</h2>
+    <p class="lead">本页覆盖 issue #36 的全部需求条目；非目标保持不变。</p>
+    <ul class="scope-list">
+      <li><span class="pending">待实现</span> admin 页面重新设计：左右分栏，左表单编辑、右 A4 白纸实时预览，一眼看到「改这里 = 简历页面数据都变」。</li>
+      <li><span class="pending">待实现</span> 可视化编辑入口：表单分区编辑替代原始 JSON 文本编辑（个人信息 / 当前版本 / 工作经历 / 教育 / 技能 / 项目 / 荣誉证书）。</li>
+      <li><span class="pending">待实现</span> A4 白纸简历模板：根据 <code>resume.json</code> 实时渲染，四版本可切换。</li>
+      <li><span class="pending">待实现</span> 数据源信息区：文件路径、大小、最后更新时间、结构统计、备份状态。</li>
+      <li><span class="pending">待实现</span> 保存前自动备份最近 10 版 + 界面一键回滚。</li>
+      <li><span class="pending">待实现</span> 草稿自动保留：编辑中刷新页面不丢未保存内容。</li>
+      <li><span class="pending">待实现</span> 底部统一保存按钮：校验通过才写入 JSON。</li>
+      <li><span class="check">保留</span> 访问统计 tab、面试题库编辑 tab、头像上传按钮、分享与导出。</li>
+      <li><span class="check">不变</span> 零依赖；主站 <code>public/app.js</code> / <code>public/style.css</code> 不改；数据格式与校验规则不改。</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">ship-it 方案分析页 · 2026-12-11 · 确认方案后进入 spec 契约（签约后编码）</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 示例数据（脱敏） ---------- */
+  var DATA = {
+    base: {
+      name: '赵先哲',
+      phone: '138****1234',
+      wechat: 'zhaoxianzhe',
+      email: 'zhaoxianzhe@example.com',
+      city: '上海',
+      workYears: '9 年',
+      certs: ['PMP 项目管理认证', '软件设计师（中级）'],
+      honors: ['公司年度优秀员工（2023）'],
+      skills: {
+        'AI 应用': ['RAG 检索增强', 'Agent 编排', 'Prompt 工程'],
+        '工程能力': ['Node.js', 'Python', 'MySQL'],
+        '产品能力': ['需求分析', '方案设计', '项目推进']
+      },
+      experience: [{
+        company: '某科技公司',
+        role: 'AI 产品架构师',
+        period: '2023.01 - 至今',
+        location: '上海',
+        scope: 'AI 应用平台',
+        parallel: '',
+        projects: [{
+          title: '企业知识库问答',
+          period: '2024.03 - 2024.12',
+          stack: 'Node.js / RAG / MySQL',
+          items: [
+            { label: '背景', text: '企业知识分散在多个系统，检索效率低。' },
+            { label: '方案', text: '构建 RAG 问答系统，覆盖 10 万+ 文档，回答准确率 85%。' },
+            { label: '结果', text: '上线后客服平均响应时间下降 40%。' }
+          ]
+        }]
+      }],
+      education: [{ school: '某大学', period: '2012 - 2016', detail: '计算机科学与技术 · 本科', extra: '' }],
+      projects: [{
+        id: 'p1',
+        title: '个人简历系统',
+        badge: '开源',
+        link: 'https://example.com',
+        desc: '零依赖 Node.js 简历系统，支持多版本简历与打印导出。',
+        items: ['四版本简历页', 'admin 后台编辑', '打印 / PDF 导出'],
+        stack: ['Node.js', '原生 CSS']
+      }]
+    },
+    versions: {
+      ai: {
+        label: 'AI 产品',
+        title: 'AI 产品架构师',
+        summary: '9 年技术岗转型 AI 产品，擅长把大模型能力落到真实业务场景。',
+        advantages: [
+          { title: 'AI 落地经验', text: '从 0 到 1 搭建企业 RAG 问答平台，服务 500+ 内部用户。' },
+          { title: '技术 + 产品复合', text: '能独立完成需求分析、方案设计与技术落地。' },
+          { title: '跨团队协作', text: '主导 3 个跨部门项目，按期交付率 100%。' }
+        ],
+        featuredProject: 'p1'
+      },
+      fullstack: {
+        label: '全栈开发',
+        title: '全栈工程师',
+        summary: '9 年全栈开发经验，前后端与部署运维全链路熟悉。',
+        advantages: [
+          { title: '全链路开发', text: '从需求到上线独立完成，熟悉 Node.js / Python / MySQL。' },
+          { title: '性能优化', text: '主导接口性能治理，核心接口 P95 降低 60%。' },
+          { title: '工程化', text: '搭建 CI/CD 流水线，发布效率提升 3 倍。' }
+        ],
+        featuredProject: 'p1'
+      },
+      erp: {
+        label: 'ERP 产品',
+        title: 'ERP 产品经理',
+        summary: '9 年企业信息化经验，熟悉 ERP 采购 / 库存 / 财务核心流程。',
+        advantages: [
+          { title: '业务理解', text: '主导 ERP 选型与实施，覆盖采购、库存、财务三大模块。' },
+          { title: '项目交付', text: '6 个月完成集团 ERP 重构，8 人团队协同。' },
+          { title: '数据驱动', text: '搭建经营分析看板，管理层决策效率提升。' }
+        ],
+        featuredProject: 'p1'
+      },
+      pm: {
+        label: '项目管理',
+        title: '项目经理',
+        summary: '9 年项目交付经验，PMP 认证，擅长复杂项目拆解与推进。',
+        advantages: [
+          { title: '项目交付', text: '主导 10+ 中大型项目，按期交付率 95%。' },
+          { title: '风险管理', text: '建立风险台账与周报机制，重大风险零失控。' },
+          { title: '团队协同', text: '协调产品、研发、测试多方，平均项目周期缩短 20%。' }
+        ],
+        featuredProject: 'p1'
+      }
+    }
+  };
+
+  var curVer = 'ai';
+
+  /* ---------- 工具 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function getByPath(obj, path) {
+    var parts = String(path).split('.');
+    for (var i = 0; i < parts.length; i++) {
+      if (obj == null) return undefined;
+      obj = obj[parts[i]];
+    }
+    return obj;
+  }
+  function setByPath(obj, path, val) {
+    var parts = String(path).split('.');
+    for (var i = 0; i < parts.length - 1; i++) {
+      var k = parts[i];
+      if (obj[k] == null) obj[k] = {};
+      obj = obj[k];
+    }
+    obj[parts[parts.length - 1]] = val;
+  }
+
+  /* ---------- 预览渲染 ---------- */
+  function renderPaper() {
+    var b = DATA.base;
+    var v = DATA.versions[curVer];
+    var exp = (b.experience && b.experience[0]) || {};
+    var projs = exp.projects || [];
+    var html = '';
+
+    html += '<div class="paper-head">' +
+      '<div class="paper-avatar">' + esc((b.name || '?').charAt(0)) + '</div>' +
+      '<div><h1>' + esc(b.name || '未命名') + '</h1>' +
+      '<div class="paper-meta">' + esc(b.workYears || '') + '工作经验 · 求职意向：' + esc(v.title || '') + ' · 期望城市：' + esc(b.city || '') + '</div>' +
+      '<div class="paper-contact">' + esc(b.phone || '') + ' · ' + esc(b.email || '') + ' · 微信：' + esc(b.wechat || '') + '</div></div></div>';
+
+    html += '<div class="paper-sec"><h2>个人优势</h2>' +
+      '<p class="paper-summary">' + esc(v.summary || '') + '</p>' +
+      '<ul class="paper-adv">' + (v.advantages || []).map(function (a) {
+        return '<li><strong>' + esc(a.title || '') + '</strong>' + (a.text ? '：' + esc(a.text) : '') + '</li>';
+      }).join('') + '</ul></div>';
+
+    html += '<div class="paper-sec"><h2>工作经历</h2>' +
+      '<div class="paper-exp-head"><strong>' + esc(exp.company || '') + '</strong><span>' + esc(exp.period || '') + '</span></div>' +
+      '<div class="paper-exp-role">' + esc(exp.role || '') + (exp.location ? ' · ' + esc(exp.location) : '') + (exp.scope ? ' · ' + esc(exp.scope) : '') + '</div>' +
+      projs.map(function (p) {
+        return '<div class="paper-proj">' +
+          '<div class="paper-proj-head"><strong>' + esc(p.title || '') + '</strong><span>' + esc(p.period || '') + '</span></div>' +
+          (p.stack ? '<div class="paper-stack">' + esc(p.stack) + '</div>' : '') +
+          '<ul class="paper-items">' + (p.items || []).map(function (it) {
+            return '<li><strong>' + esc(it.label || '') + '</strong>' + (it.text ? '：' + esc(it.text) : '') + '</li>';
+          }).join('') + '</ul></div>';
+      }).join('') + '</div>';
+
+    html += '<div class="paper-sec"><h2>教育经历</h2>' + (b.education || []).map(function (e) {
+      return '<div class="paper-edu-head"><strong>' + esc(e.school || '') + '</strong><span>' + esc(e.period || '') + '</span></div>' +
+        '<div class="paper-exp-role">' + esc(e.detail || '') + (e.extra ? ' · ' + esc(e.extra) : '') + '</div>';
+    }).join('') + '</div>';
+
+    html += '<div class="paper-sec"><h2>专业技能</h2>' + Object.keys(b.skills || {}).map(function (g) {
+      return '<div class="paper-skill-row"><span class="paper-skill-name">' + esc(g) + '</span><span class="paper-skill-items">' + esc((b.skills[g] || []).join('、')) + '</span></div>';
+    }).join('') + '</div>';
+
+    html += '<div class="paper-sec"><h2>个人项目</h2>' + (b.projects || []).map(function (p) {
+      return '<div class="paper-proj-block"><div class="paper-proj-head"><strong>' + esc(p.title || '') + '</strong>' + (p.badge ? '<span>' + esc(p.badge) + '</span>' : '') + '</div>' +
+        '<div class="paper-summary">' + esc(p.desc || '') + '</div>' +
+        (p.items && p.items.length ? '<ul class="paper-items">' + p.items.map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' : '') +
+        (p.stack && p.stack.length ? '<div class="paper-stack">' + esc(p.stack.join(' / ')) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+
+    var honors = (b.certs || []).concat(b.honors || []);
+    if (honors.length) {
+      html += '<div class="paper-sec"><h2>荣誉证书</h2><ul class="paper-honor">' + honors.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul></div>';
+    }
+
+    document.getElementById('paper').innerHTML = html;
+  }
+
+  /* ---------- 编辑区填充 ---------- */
+  function fillForm() {
+    var v = DATA.versions[curVer];
+    document.querySelectorAll('#editPane [data-bind]').forEach(function (el) {
+      var bind = el.getAttribute('data-bind');
+      var val;
+      if (bind === 'ver.title') val = v.title;
+      else if (bind === 'ver.summary') val = v.summary;
+      else if (bind === 'ver.advantages') val = (v.advantages || []).map(function (a) { return a.title + '|' + a.text; }).join('\n');
+      else val = getByPath(DATA, bind);
+      el.value = val == null ? '' : val;
+    });
+    document.getElementById('curVerName').textContent = v.label;
+    document.getElementById('skillInput').value = Object.keys(DATA.base.skills || {}).map(function (g) {
+      return g + ': ' + (DATA.base.skills[g] || []).join(', ');
+    }).join('\n');
+    document.getElementById('projItemsInput').value = ((DATA.base.projects && DATA.base.projects[0] && DATA.base.projects[0].items) || []).join('\n');
+    document.getElementById('certsInput').value = (DATA.base.certs || []).join('\n');
+    document.getElementById('honorsInput').value = (DATA.base.honors || []).join('\n');
+  }
+
+  /* ---------- 事件：编辑 ---------- */
+  function onEdit(e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var bind = el.getAttribute('data-bind');
+    if (bind === 'ver.title') DATA.versions[curVer].title = el.value;
+    else if (bind === 'ver.summary') DATA.versions[curVer].summary = el.value;
+    else if (bind === 'ver.advantages') {
+      DATA.versions[curVer].advantages = el.value.split('\n').filter(function (l) { return l.trim(); }).map(function (line) {
+        var i = line.indexOf('|');
+        return i >= 0 ? { title: line.slice(0, i).trim(), text: line.slice(i + 1).trim() } : { title: line.trim(), text: '' };
+      });
+    } else if (bind) {
+      setByPath(DATA, bind, el.value);
+    }
+    renderPaper();
+    markDraft();
+  }
+
+  function onSkillEdit() {
+    var text = document.getElementById('skillInput').value;
+    var skills = {};
+    text.split('\n').forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var idx = line.indexOf(':');
+      if (idx < 0) return;
+      var name = line.slice(0, idx).trim();
+      var items = line.slice(idx + 1).split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (name) skills[name] = items;
+    });
+    DATA.base.skills = skills;
+    renderPaper();
+    markDraft();
+  }
+
+  function onProjItemsEdit() {
+    if (!DATA.base.projects || !DATA.base.projects[0]) return;
+    DATA.base.projects[0].items = document.getElementById('projItemsInput').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    renderPaper();
+    markDraft();
+  }
+
+  function onCertsEdit() {
+    DATA.base.certs = document.getElementById('certsInput').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    renderPaper();
+    markDraft();
+  }
+
+  function onHonorsEdit() {
+    DATA.base.honors = document.getElementById('honorsInput').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    renderPaper();
+    markDraft();
+  }
+
+  /* ---------- 草稿状态 ---------- */
+  var draftTimer = null;
+  function markDraft() {
+    var el = document.getElementById('draftState');
+    el.textContent = '草稿保存中…';
+    el.style.color = 'var(--muted)';
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0');
+      var mm = String(now.getMinutes()).padStart(2, '0');
+      el.textContent = '草稿已自动保存 ' + hh + ':' + mm;
+      el.style.color = 'var(--ok)';
+    }, 500);
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    if (toastTimer) clearTimeout(toastTimer);
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 300);
+      toastTimer = null;
+    }, 2200);
+  }
+
+  /* ---------- 版本切换 ---------- */
+  document.getElementById('verTabs').addEventListener('click', function (e) {
+    var btn = e.target.closest('.ver-tab');
+    if (!btn) return;
+    curVer = btn.getAttribute('data-ver');
+    document.querySelectorAll('#verTabs .ver-tab').forEach(function (t) { t.classList.toggle('active', t === btn); });
+    fillForm();
+    renderPaper();
+  });
+
+  /* ---------- 初始化 ---------- */
+  document.getElementById('editPane').addEventListener('input', onEdit);
+  document.getElementById('skillInput').addEventListener('input', onSkillEdit);
+  document.getElementById('projItemsInput').addEventListener('input', onProjItemsEdit);
+  document.getElementById('certsInput').addEventListener('input', onCertsEdit);
+  document.getElementById('honorsInput').addEventListener('input', onHonorsEdit);
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    showToast('演示：校验通过 → 备份旧版 → 写入 data/resume.json（真实实现按此流程）');
+  });
+  document.getElementById('backupBtn').addEventListener('click', function () {
+    showToast('演示：备份面板列出最近 10 版（时间 / 大小 / 一键回滚）');
+  });
+
+  fillForm();
+  renderPaper();
+})();
+</script>
+</body>
+</html>
