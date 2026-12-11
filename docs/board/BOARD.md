@@ -1,33 +1,33 @@
-# 看板 · dsh-581063a9-185f
+# 看板 · dsh-ff720e92-7906
 
-更新：2026-12-11T08:44:40+08:00 ｜ spec：docs/specs/2026-12-10-page-view-stats.md ｜ 状态：accepted ｜ 修订：1
+更新：2026-12-11T16:26:28+08:00 ｜ spec：docs/specs/2026-12-11-admin-resume-editor.md ｜ 状态：accepted ｜ 修订：1
 
 ## 现在在哪
 Step 7 版本 + PR ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步：发布正式系统
 
-进度：已完成 6/9 步（67%）· 当前第 7 步 版本 + PR ｜ 第 2 轮 ｜ 事件 32 条 ｜ 决策 3 条 ｜ 门禁 12 次
+进度：已完成 6/9 步（67%）· 当前第 7 步 版本 + PR ｜ 第 3 轮 ｜ 事件 72 条 ｜ 决策 3 条 ｜ 门禁 30 次
 
 ## 环进度
 | 步 | 名称 | 状态 | 门禁 | 用时 | 备注 |
 |---|---|---|---|---|---|
-| 1 | 需求分析 | 完成 | check_spec draft PASS | ~25m |  |
-| 2 | spec 契约 + 签约 | 完成 | check_spec --stage spec PASS | ~30m |  |
-| 3 | 编码 + 自检 | 完成 | node --check server.js/admin.js EXIT=0; start gate PASS | ~25m |  |
-| 4 | 测试两支柱 | 完成 | test.py 314/0/0 + UI 53/53 + print 64/64 | ~35m |  |
-| 5 | 契约核销 | 完成 | check_spec verify + check_roles verify PASS | ~15m |  |
-| 6 | 用户验收 | 完成 | check_spec accept + check_roles accept PASS | ~16h |  |
-| 7 | 版本 + PR | 进行中 |  |  |  |
+| 1 | 需求分析 | 完成 | check_spec --stage draft PASS | ~2h | R1-R5 五轮澄清 + 分析页 2026-12-11-admin-resume-editor-analysis.html |
+| 2 | spec 契约 + 签约 | 完成 | check_spec --stage spec PASS + 用户签约 | ~30m | spec draft 已落盘，待用户签约 |
+| 3 | 编码 + 自检 | 完成 | J2 PASS + 自测证据落盘 + 安全审查 PASS | ~30m |  |
+| 4 | 测试两支柱 | 完成 | test.py 330/0/0 + test_admin_editor.py 23/0/0 + cdp-print 64/64 | ~45m | 测试员执行两支柱测试（test.py 新增 C1-C14 用例 + test_admin_editor.py Playwright） |
+| 5 | 契约核销 | 完成 | check_spec verify + check_roles verify PASS；核销 14/14 | ~20m |  |
+| 6 | 用户验收 | 完成 | check_spec accept + check_roles accept PASS；用户「验收」 | ~1h40m |  |
+| 7 | 版本 + PR | 未开始 |  |  |  |
 | 8 | 发布正式系统 | 未开始 |  |  |  |
 | 9 | 清理 + 记录 | 未开始 |  |  |  |
 
 ## 任务树（权重 1）
-- 需求分析 · 权重 1 · 100% · 完成（二级：check_spec draft PASS）
-- spec 契约 + 签约 · 权重 1 · 100% · 完成（二级：check_spec --stage spec PASS）
-- 编码 + 自检 · 权重 1 · 100% · 完成（二级：node --check server.js/admin.js EXIT=0; start gate PASS）
-- 测试两支柱 · 权重 1 · 100% · 完成（二级：test.py 314/0/0 + UI 53/53 + print 64/64）
-- 契约核销 · 权重 1 · 100% · 完成（二级：check_spec verify + check_roles verify PASS）
-- 用户验收 · 权重 1 · 100% · 完成（二级：check_spec accept + check_roles accept PASS）
-- 版本 + PR · 权重 1 · 40% · 进行中
+- 需求分析 · 权重 1 · 100% · 完成（二级：check_spec --stage draft PASS）
+- spec 契约 + 签约 · 权重 1 · 100% · 完成（二级：check_spec --stage spec PASS + 用户签约）
+- 编码 + 自检 · 权重 1 · 100% · 完成（二级：J2 PASS + 自测证据落盘 + 安全审查 PASS）
+- 测试两支柱 · 权重 1 · 100% · 完成（二级：test.py 330/0/0 + test_admin_editor.py 23/0/0 + cdp-print 64/64）
+- 契约核销 · 权重 1 · 100% · 完成（二级：check_spec verify + check_roles verify PASS；核销 14/14）
+- 用户验收 · 权重 1 · 100% · 完成（二级：check_spec accept + check_roles accept PASS；用户「验收」）
+- 版本 + PR · 权重 1 · 0% · 未开始
 - 发布正式系统 · 权重 1 · 0% · 未开始
 - 清理 + 记录 · 权重 1 · 0% · 未开始
 
@@ -37,13 +37,13 @@ Step 7 版本 + PR ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步：发�
 | 最近 15m | 2 | 1 | check_spec --stage accept --git-check · check_roles --stage accept · 用户验收 |
 | 最近 1h | 2 | 1 | check_spec --stage accept --git-check · check_roles --stage accept · 用户验收 |
 
-分段进度：完成 6 / 进行 1 / 待开始 2 / 阻塞 0
+分段进度：完成 6 / 进行 0 / 待开始 3 / 阻塞 0
 
 ## 决策台账
 | 编号 | 步 | 问题 | 选择 | 由谁 | 讨论 | 依据 |
 |---|---|---|---|---|---|---|
-| D-1 |  | 统计口径、存储介质、展示位置、爬虫过滤 | PV打开次数 / data/stats.json / admin新tab / 过滤爬虫 | 我拍的板 | — | docs/specs/2026-12-10-page-view-stats.md |
-| D-2 |  | 契约签约 | 签约（用户发送「签约」） | 我拍的板 | — | docs/specs/2026-12-10-page-view-stats.md |
+| D-1 |  | 契约签约 | 签约（用户发送「签约」） | 我拍的板 | — | docs/specs/2026-12-11-admin-resume-editor.md |
+| D-2 |  | 用户验收 | 验收（用户发送「验收」） | 我拍的板 | — | docs/specs/2026-12-11-admin-resume-editor.md |
 | D-3 |  | 用户验收 | 验收（用户发送「验收」） | 我拍的板 | — | docs/specs/2026-12-10-page-view-stats.md |
 
 ## 门禁留痕
@@ -61,6 +61,25 @@ Step 7 版本 + PR ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步：发�
 | Deploy to Test workflow success (rebase 后) | deploy-test | 6 | 0 | PASS | 2026-12-10T16:46:00+08:00 | docs/deploy-runbook.md |
 | check_spec --stage accept --git-check | accept | 6 | 0 | PASS | 2026-12-11T08:44:00+08:00 | docs/specs/2026-12-10-page-view-stats.md |
 | check_roles --stage accept | accept | 6 | 0 | PASS | 2026-12-11T08:44:10+08:00 | docs/reviews/2026-12-10-referee-J4.md |
+| PR #35 merged by user (test→main) | pr | 7 | 0 | PASS | 2026-12-11T08:49:00+08:00 | CHANGELOG.md |
+| Deploy to Production workflow success (run 48684918584) | deploy-prod | 8 | 0 | PASS | 2026-12-11T08:49:20+08:00 | docs/deploy-runbook.md |
+| Step 9 清理检查：工作区干净 + 无 tmp/__pycache__ + CHANGELOG v1.13.0 | cleanup | 9 | 0 | PASS | 2026-12-11T08:50:00+08:00 | CHANGELOG.md |
+| 生产端到端验证（/ai 200, /api/stats 401, 产物 hash 一致） | deploy-prod | 8 | 0 | PASS | 2026-12-11T08:55:00+08:00 | docs/deploy-runbook.md |
+| Step 9 清理检查（tmp 删除 + git status 干净 + 分支删除） | cleanup | 9 | 0 | PASS | 2026-12-11T08:55:20+08:00 | docs/deploy-runbook.md |
+| PR #35 创建并由用户合并（merge 7a69829） | pr | 7 | 0 | PASS | 2026-12-11T08:56:00+08:00 | docs/reviews/2026-12-10-referee-J4.md |
+| check_spec --stage draft | draft | 1 | 0 | PASS | 2026-12-11T12:39:16+08:00 | docs/specs/2026-12-11-admin-resume-editor.md |
+| check_spec --stage spec（用户签约） | spec | 2 | 0 | PASS | 2026-12-11T12:44:07+08:00 | docs/specs/2026-12-11-admin-resume-editor.md |
+| check_roles --stage start | start | 3 | 0 | PASS | 2026-12-11T12:48:51+08:00 | docs/reviews/2026-12-11-auditor-patrol.md |
+| node --check server.js + public/admin.js exit 0 | self-check | 3 | 0 | PASS | 2026-12-11T13:18:00+08:00 | docs/reviews/2026-12-11-backend-selfcheck.md |
+| 开发自测：后端 28/28 + 前端 76/76 PASS | self-check | 3 | 0 | PASS | 2026-12-11T13:18:02+08:00 | docs/reviews/2026-12-11-frontend-selfcheck.md |
+| referee J2 PASS（第 2 版复审） | J2 | 3 | 0 | PASS | 2026-12-11T13:21:45+08:00 | docs/reviews/2026-12-11-referee-J2.md |
+| 测试两支柱：test.py 330/0/0 + test_admin_editor.py 23/0/0 + cdp-print 64/64 | test | 4 | 0 | PASS | 2026-12-11T14:09:27+08:00 | docs/reviews/2026-12-11-test-report.md |
+| check_spec --stage verify | verify | 5 | 0 | PASS | 2026-12-11T14:09:30+08:00 | docs/specs/2026-12-11-admin-resume-editor.md |
+| check_roles --stage verify | verify | 5 | 0 | PASS | 2026-12-11T14:09:33+08:00 | docs/reviews/2026-12-11-auditor-patrol.md |
+| 验收调整后复跑：test.py 330/0/0 + test_admin_editor.py 23/0/0 + cdp-print 64/64 | test | 4 | 0 | PASS | 2026-12-11T15:01:03+08:00 | docs/reviews/2026-12-11-test-report.md |
+| check_spec --stage accept --git-check | accept | 6 | 0 | PASS | 2026-12-11T16:26:23+08:00 | docs/specs/2026-12-11-admin-resume-editor.md |
+| check_roles --stage accept | accept | 6 | 0 | PASS | 2026-12-11T16:26:24+08:00 | docs/reviews/2026-12-11-auditor-patrol.md |
 
 ## 测试
 - 2026-12-10T16:03:00+08:00 条款 C1/C2/C3/C4/C5/C6/C7/C8/C9/C10：用例 10，通过 314，失败 0，跳过 0
+- 2026-12-11T14:09:26+08:00 条款 C1-C14：用例 39，通过 417，失败 0，跳过 0
