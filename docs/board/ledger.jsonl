@@ -25,3 +25,8 @@
 {"at": "2026-12-10T16:46:00+08:00", "type": "gate", "by": "gate", "name": "Deploy to Test workflow success (rebase 后)", "stage": "deploy-test", "step": 6, "exit": 0, "log": "docs/deploy-runbook.md"}
 {"at": "2026-12-10T16:46:30+08:00", "type": "review", "by": "referee", "role": "referee", "stage": "J4", "verdict": "BLOCK", "report": "docs/reviews/2026-12-10-referee-J4.md"}
 {"at": "2026-12-10T17:00:00+08:00", "type": "review", "by": "referee", "role": "referee", "stage": "J4", "verdict": "PASS", "report": "docs/reviews/2026-12-10-referee-J4.md"}
+{"at": "2026-12-11T08:44:00+08:00", "type": "gate", "by": "gate", "name": "check_spec --stage accept --git-check", "stage": "accept", "step": 6, "exit": 0, "log": "docs/specs/2026-12-10-page-view-stats.md"}
+{"at": "2026-12-11T08:44:10+08:00", "type": "gate", "by": "gate", "name": "check_roles --stage accept", "stage": "accept", "step": 6, "exit": 0, "log": "docs/reviews/2026-12-10-referee-J4.md"}
+{"at": "2026-12-11T08:44:20+08:00", "type": "ring", "by": "lead", "id": 6, "state": "done", "gate": "check_spec accept + check_roles accept PASS", "elapsed": "~16h", "note": ""}
+{"at": "2026-12-11T08:44:30+08:00", "type": "ring", "by": "lead", "id": 7, "state": "active", "gate": "", "elapsed": "", "note": ""}
+{"at": "2026-12-11T08:44:40+08:00", "type": "decision", "by": "user", "id": "D-3", "step": null, "question": "用户验收", "options": [], "chosen": "验收（用户发送「验收」）", "rationale": "A1-A12 全部确认；accept_commit 338a924", "evidence": ["docs/specs/2026-12-10-page-view-stats.md"], "reversible": true}

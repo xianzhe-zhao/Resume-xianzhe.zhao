@@ -5,20 +5,20 @@
     "spec": "docs/specs/2026-12-10-page-view-stats.md",
     "revision": "1",
     "sign_hash": "99a75e0636ebe4d5640082ebbb0860288331a51d1a9e2e4a6f65706baae320a0",
-    "status": "signed",
+    "status": "accepted",
     "track": "",
     "mode": "",
     "issue": "",
-    "updated": "2026-12-10T17:00:00+08:00",
+    "updated": "2026-12-11T08:44:40+08:00",
     "rounds": 2
   },
   "current": {
-    "step": 6,
-    "name": "用户验收",
+    "step": 7,
+    "name": "版本 + PR",
     "gate": "",
-    "gate_state": "PASS",
+    "gate_state": "PENDING",
     "elapsed": "",
-    "next": "版本 + PR"
+    "next": "发布正式系统"
   },
   "conflicts": [],
   "rings": [
@@ -65,15 +65,15 @@
     {
       "id": 6,
       "name": "用户验收",
-      "state": "active",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "check_spec accept + check_roles accept PASS",
+      "elapsed": "~16h",
       "note": ""
     },
     {
       "id": 7,
       "name": "版本 + PR",
-      "state": "pending",
+      "state": "active",
       "gate": "",
       "elapsed": "",
       "note": ""
@@ -185,6 +185,24 @@
       "at": "2026-12-10T16:46:00+08:00",
       "log": "docs/deploy-runbook.md",
       "result": "PASS"
+    },
+    {
+      "name": "check_spec --stage accept --git-check",
+      "stage": "accept",
+      "step": 6,
+      "exit": 0,
+      "at": "2026-12-11T08:44:00+08:00",
+      "log": "docs/specs/2026-12-10-page-view-stats.md",
+      "result": "PASS"
+    },
+    {
+      "name": "check_roles --stage accept",
+      "stage": "accept",
+      "step": 6,
+      "exit": 0,
+      "at": "2026-12-11T08:44:10+08:00",
+      "log": "docs/reviews/2026-12-10-referee-J4.md",
+      "result": "PASS"
     }
   ],
   "decisions": [
@@ -211,6 +229,20 @@
       "chosen": "签约（用户发送「签约」）",
       "decided_by": "user",
       "rationale": "J1 第2版 PASS，draft 闸门 0 错误，sign_hash 99a75e06",
+      "evidence": [
+        "docs/specs/2026-12-10-page-view-stats.md"
+      ],
+      "reversible": true
+    },
+    {
+      "id": "D-3",
+      "at": "2026-12-11T08:44:40+08:00",
+      "step": null,
+      "question": "用户验收",
+      "options": [],
+      "chosen": "验收（用户发送「验收」）",
+      "decided_by": "user",
+      "rationale": "A1-A12 全部确认；accept_commit 338a924",
       "evidence": [
         "docs/specs/2026-12-10-page-view-stats.md"
       ],
@@ -271,11 +303,11 @@
   "backlog": [],
   "backlog_closed": [],
   "stats": {
-    "events": 27,
-    "done": 5,
+    "events": 32,
+    "done": 6,
     "total": 9,
-    "gates": 10,
-    "decisions": 2
+    "gates": 12,
+    "decisions": 3
   },
   "recent": [
     {
@@ -562,6 +594,61 @@
       "stage": "J4",
       "verdict": "PASS",
       "report": "docs/reviews/2026-12-10-referee-J4.md"
+    },
+    {
+      "at": "2026-12-11T08:44:00+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "check_spec --stage accept --git-check",
+      "stage": "accept",
+      "step": 6,
+      "exit": 0,
+      "log": "docs/specs/2026-12-10-page-view-stats.md"
+    },
+    {
+      "at": "2026-12-11T08:44:10+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "check_roles --stage accept",
+      "stage": "accept",
+      "step": 6,
+      "exit": 0,
+      "log": "docs/reviews/2026-12-10-referee-J4.md"
+    },
+    {
+      "at": "2026-12-11T08:44:20+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 6,
+      "state": "done",
+      "gate": "check_spec accept + check_roles accept PASS",
+      "elapsed": "~16h",
+      "note": ""
+    },
+    {
+      "at": "2026-12-11T08:44:30+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 7,
+      "state": "active",
+      "gate": "",
+      "elapsed": "",
+      "note": ""
+    },
+    {
+      "at": "2026-12-11T08:44:40+08:00",
+      "type": "decision",
+      "by": "user",
+      "id": "D-3",
+      "step": null,
+      "question": "用户验收",
+      "options": [],
+      "chosen": "验收（用户发送「验收」）",
+      "rationale": "A1-A12 全部确认；accept_commit 338a924",
+      "evidence": [
+        "docs/specs/2026-12-10-page-view-stats.md"
+      ],
+      "reversible": true
     }
   ]
 }
