@@ -109,12 +109,14 @@ if [ -d "$TARGET_DIR" ] && [ -n "$(ls -A "$TARGET_DIR" 2>/dev/null)" ]; then
 fi
 
 # ---- 2. 部署：同步文件（失败即中止 + 回滚）----
+# 注：data/stats.json 与 data/backups/ 为服务器运行时数据，rsync 排除以免 --delete 清空统计与备份
 echo "部署新版本到 $ENV 环境..."
 rsync -a --delete ./ "$TARGET_DIR/" \
     --exclude='.git' --exclude='.github' --exclude='node_modules' \
     --exclude='docs' --exclude='test' --exclude='*.md' \
     --exclude='.gitignore' --exclude='scripts' \
-    --exclude='data/stats.json'
+    --exclude='data/stats.json' \
+    --exclude='data/backups'
 
 # ---- 3. 写入 .env（rsync 之后写，防 --delete 清除；密码不回显）----
 printf 'ADMIN_PASSWORD=%s\nPORT=%s\n' "$ADMIN_PASSWORD" "$TARGET_PORT" > "$TARGET_DIR/.env"

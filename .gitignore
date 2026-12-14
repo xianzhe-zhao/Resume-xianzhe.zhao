@@ -17,6 +17,9 @@ data/*.tmp
 # 运行时统计数据（PV 计数，不入库；部署时由 ci-deploy.sh 排除保留）
 data/stats.json
 
+# 简历数据自动备份（保存 / 回滚时生成，不入库；部署时由 ci-deploy.sh 排除保留）
+data/backups/
+
 # 系统文件
 .DS_Store
 Thumbs.db

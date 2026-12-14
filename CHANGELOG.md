@@ -1,5 +1,17 @@
 # 更新日志
 
+## [1.14.0] - 2026-12-11
+
+### admin 可视化简历编辑器（spec：`docs/specs/2026-12-11-admin-resume-editor.md` rev 1，signed）
+
+- **admin 重设计**：左栏表单分区编辑（个人信息 / 当前版本专属 / 工作经历 / 教育 / 技能 / 项目 / 荣誉证书）+ 右栏 A4 白纸简历实时预览（9 区块），四版本切换（AI 产品 / 全栈 / ERP / PM），共享字段与版本专属字段明确标注
+- **后端**：`server.js` 新增 `GET /api/source-info`（数据源元信息：路径/大小/更新时间/结构统计/备份状态）、`GET /api/backups`（最近 10 版备份列表）、`POST /api/restore`（白名单回滚）；`POST /api/save` 保存前自动备份（保留最近 10 版）；`readBody` 超 1MB 正常返回 413（原为连接中断）
+- **数据安全**：保存前备份到 `data/backups/`（`.gitignore` 排除、部署 `--exclude` 保留）；回滚前再备份当前版；草稿 localStorage 自动保留（刷新恢复、保存后清除）
+- **保留能力**：面试题库 tab、访问统计 tab、头像上传、分享与导出（四版本链接复制 + 导出独立 HTML）全部保留
+- **测试**：`test/test.py` 新增 16 条 admin 后端用例（C6-C9 / C11-C14 + §7 边界）；新增 `test/test_admin_editor.py`（Playwright 真实浏览器 23 条用例 C1-C5 / C10）；全量 330/330 + 23/23 + 打印 64/64，SKIP 0
+- **影响面**：`server.js`、`public/admin.html|js|css`、`test/*`、`.gitignore`、`scripts/ci-deploy.sh`；主站 `public/app.js` / `public/style.css` 零改动；零依赖不变
+- **回滚**：`git revert` 本次提交；数据可用 admin「备份与回滚」面板恢复
+
 ## [1.13.0] - 2026-12-10
 
 ### admin 访问统计（spec：`docs/specs/2026-12-10-page-view-stats.md` rev 1，signed）
@@ -11,6 +23,7 @@
 - **测试**：`test/test.py` 新增 `[PV]` 段 10 用例 / 102 子断言（C1–C10）；全量 314/314 exit 0、浏览器 UI 53/53、打印 PDF 64/64
 
 **测试**：`python -X utf8 test/test.py` 314 通过 / 0 失败 / 0 跳过（exit 0）；`test/test.py.gz` 重打包解压一致 True；`node test/cdp-print.mjs` 64/64；headless Chrome UI 53/53
+**生产部署**：PR #35 合并（merge commit `7a69829`）→ Deploy to Production success（run 48684918584）；生产 `/ai` `/fullstack` `/admin` `/api/data` 200、`/api/stats` 未登录 401；`admin.js` 产物 SHA-256 与本地一致、`admin.css` 归一化后一致（仅 CRLF/LF 差异）
 **影响面**：`server.js`（页面路由 + 新 API）、`public/admin.js` / `public/admin.css`（统计 tab）、`scripts/ci-deploy.sh`、`.gitignore`、`docs/deploy-runbook.md`（核心功能 6）；主站 `public/app.js` / `public/style.css` 零改动
 **回滚**：`git revert` 本次提交
 

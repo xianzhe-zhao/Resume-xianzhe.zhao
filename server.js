@@ -29,6 +29,9 @@ const DATA_FILE = path.join(__dirname, 'data', 'resume.json');
 const INTERVIEW_FILE = path.join(__dirname, 'data', 'interview.json');
 const STATS_FILE = path.join(__dirname, 'data', 'stats.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const BACKUP_DIR = path.join(__dirname, 'data', 'backups'); // 简历数据备份目录（C8，不入库）
+const BACKUP_KEEP = 10; // 最多保留的备份份数（C8）
+const BACKUP_NAME_RE = /^resume-\d{8}-\d{6}\.json$/; // 备份文件名白名单（C9 / C14）
 
 // 安全检查：必须设置强密码
 if (!ADMIN_PASSWORD || ADMIN_PASSWORD === 'admin123') {
@@ -176,6 +179,98 @@ function saveData(data) {
   fs.renameSync(tmp, DATA_FILE); // 原子写
 }
 
+/* ---------- 数据备份与回滚（C7 / C8 / C9）----------
+   保存与回滚前把当前 data/resume.json 复制到 data/backups/，
+   文件名固定 resume-YYYYMMDD-HHmmss.json（北京时间），只保留最近 10 份。
+   备份目录不入库（.gitignore）、部署时由 ci-deploy.sh 排除保留。 */
+// 确保备份目录存在（启动时调用一次；保存 / 回滚时兜底再调用）
+function ensureBackupDir() {
+  if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
+
+// 北京时间（UTC+8）备份文件名：resume-YYYYMMDD-HHmmss.json
+// 与 dateKeyBeijing 同思路：先加 8 小时再取 UTC 分量，不依赖服务器本地时区（C8）
+function backupNameBeijing(ms) {
+  const d = new Date(ms + 8 * 3600 * 1000);
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  return 'resume-' + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + '-' +
+    pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + '.json';
+}
+
+// 列出全部合法备份，按 mtime 倒序（同一秒按文件名倒序兜底）；目录读不到按空列表处理
+function listBackupFiles() {
+  let names;
+  try { names = fs.readdirSync(BACKUP_DIR); } catch (e) { return []; }
+  const list = [];
+  for (const name of names) {
+    if (!BACKUP_NAME_RE.test(name)) continue; // 只认白名单文件名，忽略 .tmp 等其他文件
+    try {
+      const st = fs.statSync(path.join(BACKUP_DIR, name));
+      if (!st.isFile()) continue;
+      list.push({ name: name, size: st.size, mtime: st.mtime.toISOString(), mtimeMs: st.mtimeMs });
+    } catch (e) { /* 并发删除，忽略 */ }
+  }
+  list.sort(function (a, b) {
+    if (b.mtimeMs !== a.mtimeMs) return b.mtimeMs - a.mtimeMs;
+    return a.name < b.name ? 1 : (a.name > b.name ? -1 : 0);
+  });
+  return list;
+}
+
+// 备份当前数据文件，返回备份文件名（当前文件不存在时返回 null）
+// 失败直接抛出，由调用方中止保存 / 回滚（P1：备份失败不写数据）
+function backupCurrentData() {
+  ensureBackupDir();
+  if (!fs.existsSync(DATA_FILE)) {
+    console.warn('[BACKUP] 当前数据文件不存在，跳过备份');
+    return null;
+  }
+  // 同一秒内多次保存：顺延 1 秒取空位，避免覆盖已有备份
+  let ms = Date.now();
+  let name = backupNameBeijing(ms);
+  for (let i = 0; i < 60 && fs.existsSync(path.join(BACKUP_DIR, name)); i++) {
+    ms += 1000;
+    name = backupNameBeijing(ms);
+  }
+  fs.copyFileSync(DATA_FILE, path.join(BACKUP_DIR, name));
+  pruneBackups();
+  return name;
+}
+
+// 只保留最近 BACKUP_KEEP 份（按 mtime 倒序删除更旧的）；清理失败只告警，不影响本次保存（C8）
+function pruneBackups() {
+  try {
+    const files = listBackupFiles();
+    for (let i = BACKUP_KEEP; i < files.length; i++) {
+      try {
+        fs.unlinkSync(path.join(BACKUP_DIR, files[i].name));
+        console.log('[BACKUP] 清理旧备份: ' + files[i].name);
+      } catch (e) {
+        console.warn('[BACKUP] 清理旧备份失败: ' + files[i].name + '（' + e.message + '）');
+      }
+    }
+  } catch (e) {
+    console.warn('[BACKUP] 清理旧备份失败: ' + e.message);
+  }
+}
+
+// 数据源结构统计（C11）：版本数 / 技能组数 / 项目数；结构缺失按 0 计，不抛异常
+function resumeStructureStats(data) {
+  const stats = { versions: 0, skillGroups: 0, projects: 0 };
+  if (!data || typeof data !== 'object') return stats;
+  if (data.versions && typeof data.versions === 'object' && !Array.isArray(data.versions)) {
+    stats.versions = Object.keys(data.versions).length;
+  }
+  const skills = data.base ? data.base.skills : null;
+  if (Array.isArray(skills)) stats.skillGroups = skills.length;
+  else if (skills && typeof skills === 'object') stats.skillGroups = Object.keys(skills).length;
+  if (data.base && Array.isArray(data.base.projects)) stats.projects = data.base.projects.length;
+  return stats;
+}
+
+// 启动时确保备份目录存在（C8；创建失败不阻塞启动，保存时会再次尝试）
+try { ensureBackupDir(); } catch (e) { console.warn('[BACKUP] 创建备份目录失败: ' + e.message); }
+
 /* ---------- 访问统计（PV，落盘 data/stats.json）----------
    纯 Node.js 实现：模块级内存缓存 statsCache + 每次计数原子落盘（tmp + rename）。
    统计读写异常只记 [STATS] 服务端日志，绝不影响页面响应（C1 失败行为）。 */
@@ -290,21 +385,35 @@ function sendJSON(res, code, obj, headers) {
   res.writeHead(code, h);
   res.end(JSON.stringify(obj));
 }
+// 读取请求体（上限 MAX_BODY_SIZE = 1MB）
+// 超限时不能 req.destroy()：那会直接掐断连接，客户端收不到 413（spec §7 要求 413）。
+// 改为置 aborted 标记后 reject，让调用方照常回 413；后续数据块只消费不缓存（防内存增长），
+// end / error 在 aborted 后不再重复 resolve / reject。
 function readBody(req) {
   return new Promise(function (resolve, reject) {
     const chunks = []; // 以 Buffer 收集，最后统一解码，防止多字节 UTF-8 跨块损坏
     let size = 0;
+    let aborted = false; // 已按超限 / 出错结算：忽略后续事件，避免重复 resolve / reject
     req.on('data', function (c) {
+      if (aborted) return; // 超限后只让流继续消费，不再缓存
       size += c.length;
       if (size > MAX_BODY_SIZE) {
+        aborted = true;
+        chunks.length = 0; // 丢弃已缓存分块，尽早释放内存
         reject(new Error('请求体过大（限 1MB）'));
-        req.destroy();
         return;
       }
       chunks.push(c);
     });
-    req.on('end', function () { resolve(Buffer.concat(chunks).toString('utf8')); });
-    req.on('error', function (e) { reject(e); });
+    req.on('end', function () {
+      if (aborted) return; // 已按超限 reject，不再 resolve
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', function (e) {
+      if (aborted) return; // 已结算（超限 / 客户端提前断开），不重复 reject
+      aborted = true;
+      reject(e);
+    });
   });
 }
 
@@ -561,6 +670,14 @@ async function handleRequest(req, res) {
         console.warn('[SECURITY] 数据校验失败: ' + validationError);
         return sendJSON(res, 400, { ok: false, error: '数据校验失败: ' + validationError });
       }
+      // C7 / C8：写入前先备份当前版，备份失败中止保存（P1）
+      try {
+        const backupName = backupCurrentData();
+        if (backupName) console.log('[BACKUP] 保存前已备份当前数据: ' + backupName);
+      } catch (e) {
+        console.error('[BACKUP] 备份失败，中止保存: ' + e.message); // 不回传路径（C14）
+        return sendJSON(res, 500, { ok: false, error: '备份失败，已中止保存' });
+      }
       saveData(data);
       console.log('[SAVE] 数据已更新 by session');
       return sendJSON(res, 200, { ok: true });
@@ -690,6 +807,82 @@ async function handleRequest(req, res) {
     } catch (e) {
       console.error('[STATS] 读取统计失败: ' + e.message); // 不回传文件路径 / 堆栈给客户端（C5）
       return sendJSON(res, 500, { ok: false, error: '读取统计失败' });
+    }
+  }
+
+  // 数据源信息 API（需登录；C11）：路径 / 字节大小 / 最后更新时间 / 结构统计 / 备份状态
+  // 注意：必须放在下方 /api/* 405 兜底之前，否则会被统一 405 吞掉
+  if (p === '/api/source-info' && req.method === 'GET') {
+    if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
+    try {
+      const st = fs.statSync(DATA_FILE);
+      const data = loadData();
+      // 备份状态读取失败不阻塞：按 0 份 / 无最近备份返回
+      let backups = { count: 0, latest: '' };
+      try {
+        const files = listBackupFiles();
+        backups = { count: files.length, latest: files.length ? files[0].mtime : '' };
+      } catch (e) {
+        console.warn('[BACKUP] 读取备份状态失败: ' + e.message);
+      }
+      return sendJSON(res, 200, {
+        ok: true,
+        data: {
+          path: 'data/resume.json', // 只回相对路径，不泄露服务器绝对路径（C14）
+          size: st.size,
+          mtime: st.mtime.toISOString(),
+          stats: resumeStructureStats(data),
+          backups: backups
+        }
+      });
+    } catch (e) {
+      console.error('[SOURCE] 读取数据源信息失败: ' + e.message); // 不回传路径 / 堆栈（C14）
+      return sendJSON(res, 500, { ok: false, error: '读取数据源信息失败' });
+    }
+  }
+
+  // 备份列表 API（需登录；C9）：只列 data/backups/ 下白名单文件名，按 mtime 倒序，最多 10 条
+  if (p === '/api/backups' && req.method === 'GET') {
+    if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
+    try {
+      ensureBackupDir();
+      const files = listBackupFiles().slice(0, BACKUP_KEEP);
+      const list = files.map(function (f) { return { name: f.name, size: f.size, mtime: f.mtime }; });
+      return sendJSON(res, 200, { ok: true, data: list });
+    } catch (e) {
+      console.error('[BACKUP] 读取备份列表失败: ' + e.message); // 不回传路径（C14）
+      return sendJSON(res, 500, { ok: false, error: '读取备份列表失败' });
+    }
+  }
+
+  // 备份回滚 API（需登录；C9）：先备份当前版，再用选中备份覆盖 data/resume.json（tmp + rename 原子写）
+  if (p === '/api/restore' && req.method === 'POST') {
+    if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
+    let body;
+    try { body = await readBody(req); }
+    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    let name;
+    try { name = JSON.parse(body || '{}').name; }
+    catch (e) { return sendJSON(res, 400, { ok: false, error: '请求格式错误' }); }
+    // 白名单：只允许 data/backups/ 下 resume-YYYYMMDD-HHmmss.json（C9 / C14，杜绝路径穿越）
+    if (typeof name !== 'string' || !BACKUP_NAME_RE.test(name)) {
+      console.warn('[RESTORE] 拒绝非法备份文件名');
+      return sendJSON(res, 400, { ok: false, error: '非法备份文件名' });
+    }
+    const src = path.join(BACKUP_DIR, name);
+    if (!fs.existsSync(src)) return sendJSON(res, 404, { ok: false, error: '备份不存在' });
+    try {
+      const content = fs.readFileSync(src, 'utf8');
+      JSON.parse(content); // 备份内容必须仍是合法 JSON，损坏则中止并保留原数据（C9 失败行为）
+      const backupName = backupCurrentData(); // 回滚前先备份当前版（C9）
+      const tmp = DATA_FILE + '.tmp';
+      fs.writeFileSync(tmp, content, 'utf8');
+      fs.renameSync(tmp, DATA_FILE); // 原子写
+      console.log('[RESTORE] 已回滚到备份 ' + name + (backupName ? '（回滚前已备份为 ' + backupName + '）' : '（无旧数据可备份）'));
+      return sendJSON(res, 200, { ok: true });
+    } catch (e) {
+      console.error('[RESTORE] 回滚失败: ' + e.message); // 不回传路径 / 堆栈（C14）
+      return sendJSON(res, 500, { ok: false, error: '回滚失败' });
     }
   }
 
