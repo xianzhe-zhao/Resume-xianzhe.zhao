@@ -11,6 +11,7 @@
 - **测试**：`test/test.py` 新增 16 条 admin 后端用例（C6-C9 / C11-C14 + §7 边界）；新增 `test/test_admin_editor.py`（Playwright 真实浏览器 23 条用例 C1-C5 / C10）；全量 330/330 + 23/23 + 打印 64/64，SKIP 0
 - **影响面**：`server.js`、`public/admin.html|js|css`、`test/*`、`.gitignore`、`scripts/ci-deploy.sh`；主站 `public/app.js` / `public/style.css` 零改动；零依赖不变
 - **回滚**：`git revert` 本次提交；数据可用 admin「备份与回滚」面板恢复
+- **生产部署**：PR #37 合并（2026-12-14），Deploy to Production success（run 49193320625）；生产验证 `/` 302、`/ai` `/fullstack` `/erp` `/pm` 200、`/admin` 新版（`?v=195`）、`/admin.js` 69579 字节、`/api/source-info` 未登录 401、`/api/data` 200
 
 ## [1.13.0] - 2026-12-10
 

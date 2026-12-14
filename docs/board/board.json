@@ -9,16 +9,16 @@
     "track": "",
     "mode": "",
     "issue": "",
-    "updated": "2026-12-11T17:09:51+08:00",
+    "updated": "2026-12-14T09:56:10+08:00",
     "rounds": 3
   },
   "current": {
-    "step": 8,
-    "name": "发布正式系统",
-    "gate": "",
-    "gate_state": "PENDING",
-    "elapsed": "",
-    "next": "清理 + 记录"
+    "step": 9,
+    "name": "清理 + 记录",
+    "gate": "tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS",
+    "gate_state": "PASS",
+    "elapsed": "~10m",
+    "next": "交付完成"
   },
   "conflicts": [],
   "rings": [
@@ -81,17 +81,17 @@
     {
       "id": 8,
       "name": "发布正式系统",
-      "state": "pending",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "Deploy to Production success（run 49193320625）+ 生产端到端验证通过",
+      "elapsed": "~39s",
       "note": ""
     },
     {
       "id": 9,
       "name": "清理 + 记录",
-      "state": "pending",
-      "gate": "",
-      "elapsed": "",
+      "state": "done",
+      "gate": "tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS",
+      "elapsed": "~10m",
       "note": ""
     }
   ],
@@ -374,6 +374,24 @@
       "at": "2026-12-11T17:09:50+08:00",
       "log": "docs/deploy-runbook.md",
       "result": "PASS"
+    },
+    {
+      "name": "生产端到端验证：/ 302 + 四版本页 200 + /admin ?v=195 + /api/source-info 401",
+      "stage": "deploy-prod",
+      "step": 8,
+      "exit": 0,
+      "at": "2026-12-14T09:55:45+08:00",
+      "log": "docs/deploy-runbook.md",
+      "result": "PASS"
+    },
+    {
+      "name": "Step 9 清理检查：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS",
+      "stage": "cleanup",
+      "step": 9,
+      "exit": 0,
+      "at": "2026-12-14T09:56:00+08:00",
+      "log": "CHANGELOG.md",
+      "result": "PASS"
     }
   ],
   "decisions": [
@@ -498,10 +516,10 @@
   "backlog": [],
   "backlog_closed": [],
   "stats": {
-    "events": 74,
-    "done": 7,
+    "events": 78,
+    "done": 9,
     "total": 9,
-    "gates": 31,
+    "gates": 33,
     "decisions": 3
   },
   "recent": [
@@ -1271,6 +1289,46 @@
       "gate": "PR 已创建（test→main）；Deploy to Test success",
       "elapsed": "~40m",
       "note": "版本 v1.14.0；PR 创建即停，合并由用户点击"
+    },
+    {
+      "at": "2026-12-14T09:55:45+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "生产端到端验证：/ 302 + 四版本页 200 + /admin ?v=195 + /api/source-info 401",
+      "stage": "deploy-prod",
+      "step": 8,
+      "exit": 0,
+      "log": "docs/deploy-runbook.md"
+    },
+    {
+      "at": "2026-12-14T09:55:50+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 8,
+      "state": "done",
+      "gate": "Deploy to Production success（run 49193320625）+ 生产端到端验证通过",
+      "elapsed": "~39s",
+      "note": ""
+    },
+    {
+      "at": "2026-12-14T09:56:00+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "Step 9 清理检查：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS",
+      "stage": "cleanup",
+      "step": 9,
+      "exit": 0,
+      "log": "CHANGELOG.md"
+    },
+    {
+      "at": "2026-12-14T09:56:10+08:00",
+      "type": "ring",
+      "by": "lead",
+      "id": 9,
+      "state": "done",
+      "gate": "tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS",
+      "elapsed": "~10m",
+      "note": ""
     }
   ]
 }

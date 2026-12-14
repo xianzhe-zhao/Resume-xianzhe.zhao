@@ -1,11 +1,11 @@
 # 看板 · dsh-ff720e92-7906
 
-更新：2026-12-11T17:09:51+08:00 ｜ spec：docs/specs/2026-12-11-admin-resume-editor.md ｜ 状态：accepted ｜ 修订：1
+更新：2026-12-14T09:56:10+08:00 ｜ spec：docs/specs/2026-12-11-admin-resume-editor.md ｜ 状态：accepted ｜ 修订：1
 
 ## 现在在哪
-Step 8 发布正式系统 ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步：清理 + 记录
+Step 9 清理 + 记录 ｜ 门禁：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS（PASS）｜ 已用：~10m ｜ 下一步：交付完成
 
-进度：已完成 7/9 步（78%）· 当前第 8 步 发布正式系统 ｜ 第 3 轮 ｜ 事件 74 条 ｜ 决策 3 条 ｜ 门禁 31 次
+进度：已完成 9/9 步（100%）· 当前第 9 步 清理 + 记录 ｜ 第 3 轮 ｜ 事件 78 条 ｜ 决策 3 条 ｜ 门禁 33 次
 
 ## 环进度
 | 步 | 名称 | 状态 | 门禁 | 用时 | 备注 |
@@ -17,8 +17,8 @@ Step 8 发布正式系统 ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步�
 | 5 | 契约核销 | 完成 | check_spec verify + check_roles verify PASS；核销 14/14 | ~20m |  |
 | 6 | 用户验收 | 完成 | check_spec accept + check_roles accept PASS；用户「验收」 | ~1h40m |  |
 | 7 | 版本 + PR | 完成 | PR 已创建（test→main）；Deploy to Test success | ~40m | 版本 v1.14.0；PR 创建即停，合并由用户点击 |
-| 8 | 发布正式系统 | 未开始 |  |  |  |
-| 9 | 清理 + 记录 | 未开始 |  |  |  |
+| 8 | 发布正式系统 | 完成 | Deploy to Production success（run 49193320625）+ 生产端到端验证通过 | ~39s |  |
+| 9 | 清理 + 记录 | 完成 | tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS | ~10m |  |
 
 ## 任务树（权重 1）
 - 需求分析 · 权重 1 · 100% · 完成（二级：check_spec --stage draft PASS）
@@ -28,16 +28,16 @@ Step 8 发布正式系统 ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步�
 - 契约核销 · 权重 1 · 100% · 完成（二级：check_spec verify + check_roles verify PASS；核销 14/14）
 - 用户验收 · 权重 1 · 100% · 完成（二级：check_spec accept + check_roles accept PASS；用户「验收」）
 - 版本 + PR · 权重 1 · 100% · 完成（二级：PR 已创建（test→main）；Deploy to Test success）
-- 发布正式系统 · 权重 1 · 0% · 未开始
-- 清理 + 记录 · 权重 1 · 0% · 未开始
+- 发布正式系统 · 权重 1 · 100% · 完成（二级：Deploy to Production success（run 49193320625）+ 生产端到端验证通过）
+- 清理 + 记录 · 权重 1 · 100% · 完成（二级：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS）
 
 ## 定时摘要
 | 窗口 | 门禁 | 决策 | 最近 3 条 |
 |---|---|---|---|
-| 最近 15m | 1 | 0 | Deploy to Test workflow success（run 48751185127，headSha 908c93e） |
-| 最近 1h | 3 | 1 | check_roles --stage accept · Deploy to Test workflow success（run 48751185127，headSha 908c93e） · 用户验收 |
+| 最近 15m | 2 | 0 | 生产端到端验证：/ 302 + 四版本页 200 + /admin ?v=195 + /api/source-info 401 · Step 9 清理检查：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS |
+| 最近 1h | 2 | 0 | 生产端到端验证：/ 302 + 四版本页 200 + /admin ?v=195 + /api/source-info 401 · Step 9 清理检查：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS |
 
-分段进度：完成 7 / 进行 0 / 待开始 2 / 阻塞 0
+分段进度：完成 9 / 进行 0 / 待开始 0 / 阻塞 0
 
 ## 决策台账
 | 编号 | 步 | 问题 | 选择 | 由谁 | 讨论 | 依据 |
@@ -80,6 +80,8 @@ Step 8 发布正式系统 ｜ 门禁：（PENDING）｜ 已用： ｜ 下一步�
 | check_spec --stage accept --git-check | accept | 6 | 0 | PASS | 2026-12-11T16:26:23+08:00 | docs/specs/2026-12-11-admin-resume-editor.md |
 | check_roles --stage accept | accept | 6 | 0 | PASS | 2026-12-11T16:26:24+08:00 | docs/reviews/2026-12-11-auditor-patrol.md |
 | Deploy to Test workflow success（run 48751185127，headSha 908c93e） | deploy-test | 7 | 0 | PASS | 2026-12-11T17:09:50+08:00 | docs/deploy-runbook.md |
+| 生产端到端验证：/ 302 + 四版本页 200 + /admin ?v=195 + /api/source-info 401 | deploy-prod | 8 | 0 | PASS | 2026-12-14T09:55:45+08:00 | docs/deploy-runbook.md |
+| Step 9 清理检查：tmp 清空 + 临时分支删除 + CHANGELOG 补生产记录 + 证据保护 PASS | cleanup | 9 | 0 | PASS | 2026-12-14T09:56:00+08:00 | CHANGELOG.md |
 
 ## 测试
 - 2026-12-10T16:03:00+08:00 条款 C1/C2/C3/C4/C5/C6/C7/C8/C9/C10：用例 10，通过 314，失败 0，跳过 0
