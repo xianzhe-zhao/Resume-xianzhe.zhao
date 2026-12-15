@@ -43,3 +43,12 @@ tmp/
 
 # DSH 运行时记忆（自动重建，不入库）
 .dsh-project-memory/
+
+# 大体积本地证据（>36KB，防火墙拦截上传；本地保留，不入库）
+docs/reviews/2026-12-14-design-proposal.html
+docs/reviews/2026-12-14-effect-*.png
+docs/reviews/2026-12-14-covers-strip.png
+docs/reviews/2026-12-14-requirement-framework.png
+
+# 图像提示词工作目录（一次性，不入库）
+garden-gpt-image-2/

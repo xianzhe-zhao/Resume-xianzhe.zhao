@@ -100,6 +100,10 @@
             "stack": "Java · Spring Boot · Vue3 + TypeScript · ASP.NET · PostgreSQL · pgvector · Linux · SCP",
             "items": [
               {
+                "label": "系统定位（FSC / ERP 对接）",
+                "text": "RMS 是与 ERP 系统对接、供 FSC（全国各大维修站）人员使用的系统，负责把返品流程中的登记判定结果发送给 ERP 系统。"
+              },
+              {
                 "label": "主导 .NET → Java 全量重构（项目负责人）",
                 "text": "8 人团队、历时 6 个月，完成 40+ 页面与全部服务端逻辑重构及 Windows → Linux 环境迁移；负责前后端接口设计、开发与重构后全量功能验收。"
               },
