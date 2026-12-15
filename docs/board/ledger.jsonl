@@ -119,3 +119,9 @@
 {"at": "2026-12-15T08:43:23+08:00", "type": "ring", "by": "lead", "id": 6, "state": "done", "gate": "用户「验收」；accept_commit af6d7d9；J4 PASS", "elapsed": "", "note": ""}
 {"at": "2026-12-15T08:43:25+08:00", "type": "ring", "by": "lead", "id": 7, "state": "active", "gate": "版本 + PR：推 test 分支 → CI 3002 → PR test→main", "elapsed": "", "note": ""}
 {"at": "2026-12-15T09:07:34+08:00", "type": "gate", "by": "gate", "name": "Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200）", "stage": "deploy-test", "step": 7, "exit": 0, "log": "docs/deploy-runbook.md"}
+{"at": "2026-12-15T09:20:29+08:00", "type": "gate", "by": "gate", "name": "PR #39 已由用户合并（mergeCommit fac4251）", "stage": "pr", "step": 7, "exit": 0, "log": "CHANGELOG.md"}
+{"at": "2026-12-15T09:20:30+08:00", "type": "ring", "by": "lead", "id": 7, "state": "done", "gate": "PR #39 已创建并由用户合并；Deploy to Test success", "elapsed": "", "note": ""}
+{"at": "2026-12-15T09:20:31+08:00", "type": "gate", "by": "gate", "name": "Deploy to Production success（run 49436725472，headSha fac4251，PM2 resume 1.15.0）+ 生产端到端 200", "stage": "deploy-prod", "step": 8, "exit": 0, "log": "CHANGELOG.md"}
+{"at": "2026-12-15T09:20:32+08:00", "type": "ring", "by": "lead", "id": 8, "state": "done", "gate": "生产部署 success；四版本页 /admin /api/data /img/exp-ai.jpg 全 200；FSC 句已上线", "elapsed": "", "note": ""}
+{"at": "2026-12-15T09:20:33+08:00", "type": "gate", "by": "gate", "name": "Step 9 清理：tmp/garden 删除、3999/4010 服务关闭、证据保护 PASS", "stage": "cleanup", "step": 9, "exit": 0, "log": "CHANGELOG.md"}
+{"at": "2026-12-15T09:20:34+08:00", "type": "ring", "by": "lead", "id": 9, "state": "done", "gate": "清理完成；CHANGELOG 补生产记录；看板 9/9", "elapsed": "", "note": ""}

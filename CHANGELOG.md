@@ -10,6 +10,7 @@
 - **修复**：版本号 `package.json` 1.14.0 → 1.15.0；`test/test.py.gz`、`public/app.js.gz` 重打包并校验逐字节一致
 - **测试**：全量回归（`test.py` 339 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
 - **影响面**：`server.js`、`public/app.js`、`data/resume.json`、`docs/canon/profile.md`、`public/img/exp-ai.jpg`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站 `public/style.css` 零改动；零依赖不变
+- **部署**：test 环境 Deploy to Test success（run 49434901670，PM2 `resume-test` 1.15.0）；生产 Deploy to Production success（run 49436725472，headSha fac4251，PM2 `resume` 1.15.0，健康检查 200）；`/ai` `/fullstack` `/erp` `/pm` `/admin` `/api/data` `/img/exp-ai.jpg` 端到端全部 200，`/api/data` 已含 FSC 句
 - **回滚**：`git revert <commit>` 推回 main 触发自动重部署；数据回滚用 `data/backups/` 最近备份
 
 ## [1.14.0] - 2026-12-11
