@@ -16,7 +16,7 @@ accept_requested_at: "2026-12-14T18:02:00+08:00"
 accepted_by: "xianzhe-zhao（用户）"
 accepted_at: "2026-12-15T08:45:00+08:00"
 accept_quote: "验收"
-accept_commit: "af6d7d9"
+accept_commit: "8fdc9b4"
 accepted_items: "A1,A2,A3,A4,A5,A6,A7,A8"
 ---
 
