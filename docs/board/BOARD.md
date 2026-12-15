@@ -1,11 +1,11 @@
 # 看板 · dsh-ff720e92-7906
 
-更新：2026-12-15T08:43:25+08:00 ｜ spec：docs/specs/2026-12-14-experience-cover-p2-hardening.md ｜ 状态：accepted ｜ 修订：2
+更新：2026-12-15T09:07:34+08:00 ｜ spec：docs/specs/2026-12-14-experience-cover-p2-hardening.md ｜ 状态：accepted ｜ 修订：2
 
 ## 现在在哪
-Step 7 版本 + PR ｜ 门禁：版本 + PR：推 test 分支 → CI 3002 → PR test→main（PENDING）｜ 已用： ｜ 下一步：发布正式系统
+Step 7 版本 + PR ｜ 门禁：版本 + PR：推 test 分支 → CI 3002 → PR test→main（PASS）｜ 已用： ｜ 下一步：发布正式系统
 
-进度：已完成 6/9 步（67%）· 当前第 7 步 版本 + PR ｜ 第 4 轮 ｜ 事件 120 条 ｜ 决策 9 条 ｜ 门禁 43 次
+进度：已完成 6/9 步（67%）· 当前第 7 步 版本 + PR ｜ 第 4 轮 ｜ 事件 121 条 ｜ 决策 9 条 ｜ 门禁 44 次
 
 ## 环进度
 | 步 | 名称 | 状态 | 门禁 | 用时 | 备注 |
@@ -34,8 +34,8 @@ Step 7 版本 + PR ｜ 门禁：版本 + PR：推 test 分支 → CI 3002 → PR
 ## 定时摘要
 | 窗口 | 门禁 | 决策 | 最近 3 条 |
 |---|---|---|---|
-| 最近 15m | 1 | 1 | check_spec --stage accept --git-check PASS；check_roles --stage accept PASS；用户「验收」 · 验收 |
-| 最近 1h | 1 | 1 | check_spec --stage accept --git-check PASS；check_roles --stage accept PASS；用户「验收」 · 验收 |
+| 最近 15m | 1 | 0 | Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200） |
+| 最近 1h | 2 | 1 | check_spec --stage accept --git-check PASS；check_roles --stage accept PASS；用户「验收」 · Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200） · 验收 |
 
 分段进度：完成 6 / 进行 1 / 待开始 2 / 阻塞 0
 
@@ -98,6 +98,7 @@ Step 7 版本 + PR ｜ 门禁：版本 + PR：推 test 分支 → CI 3002 → PR
 | Step 4 测试：test.py 339/339 + Playwright 23/23 + 打印 64/64 + 浏览器 25/25 + 核心 16/16，FAIL=0/SKIP=0 | test | 4 | 0 | PASS | 2026-12-14T17:46:38+08:00 | docs/reviews/2026-12-14-test-report.md |
 | Step 5 机器核销：check_spec verify PASS + check_roles verify PASS | verify | 5 | 0 | PASS | 2026-12-14T17:53:31+08:00 | docs/specs/2026-12-14-experience-cover-p2-hardening.md |
 | check_spec --stage accept --git-check PASS；check_roles --stage accept PASS；用户「验收」 | accept | 6 | 0 | PASS | 2026-12-15T08:43:22+08:00 | docs/specs/2026-12-14-experience-cover-p2-hardening.md |
+| Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200） | deploy-test | 7 | 0 | PASS | 2026-12-15T09:07:34+08:00 | docs/deploy-runbook.md |
 
 ## 测试
 - 2026-12-10T16:03:00+08:00 条款 C1/C2/C3/C4/C5/C6/C7/C8/C9/C10：用例 10，通过 314，失败 0，跳过 0

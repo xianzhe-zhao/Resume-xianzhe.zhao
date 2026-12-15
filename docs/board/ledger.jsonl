@@ -118,3 +118,4 @@
 {"at": "2026-12-15T08:43:22+08:00", "type": "gate", "by": "gate", "name": "check_spec --stage accept --git-check PASS；check_roles --stage accept PASS；用户「验收」", "stage": "accept", "step": 6, "exit": 0, "log": "docs/specs/2026-12-14-experience-cover-p2-hardening.md"}
 {"at": "2026-12-15T08:43:23+08:00", "type": "ring", "by": "lead", "id": 6, "state": "done", "gate": "用户「验收」；accept_commit af6d7d9；J4 PASS", "elapsed": "", "note": ""}
 {"at": "2026-12-15T08:43:25+08:00", "type": "ring", "by": "lead", "id": 7, "state": "active", "gate": "版本 + PR：推 test 分支 → CI 3002 → PR test→main", "elapsed": "", "note": ""}
+{"at": "2026-12-15T09:07:34+08:00", "type": "gate", "by": "gate", "name": "Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200）", "stage": "deploy-test", "step": 7, "exit": 0, "log": "docs/deploy-runbook.md"}

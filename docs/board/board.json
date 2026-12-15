@@ -9,14 +9,14 @@
     "track": "bug",
     "mode": "2",
     "issue": "记录并跟进",
-    "updated": "2026-12-15T08:43:25+08:00",
+    "updated": "2026-12-15T09:07:34+08:00",
     "rounds": 4
   },
   "current": {
     "step": 7,
     "name": "版本 + PR",
     "gate": "版本 + PR：推 test 分支 → CI 3002 → PR test→main",
-    "gate_state": "PENDING",
+    "gate_state": "PASS",
     "elapsed": "",
     "next": "发布正式系统"
   },
@@ -482,6 +482,15 @@
       "at": "2026-12-15T08:43:22+08:00",
       "log": "docs/specs/2026-12-14-experience-cover-p2-hardening.md",
       "result": "PASS"
+    },
+    {
+      "name": "Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200）",
+      "stage": "deploy-test",
+      "step": 7,
+      "exit": 0,
+      "at": "2026-12-15T09:07:34+08:00",
+      "log": "docs/deploy-runbook.md",
+      "result": "PASS"
     }
   ],
   "decisions": [
@@ -780,10 +789,10 @@
   ],
   "backlog_closed": [],
   "stats": {
-    "events": 120,
+    "events": 121,
     "done": 6,
     "total": 9,
-    "gates": 43,
+    "gates": 44,
     "decisions": 9
   },
   "recent": [
@@ -2073,6 +2082,16 @@
       "gate": "版本 + PR：推 test 分支 → CI 3002 → PR test→main",
       "elapsed": "",
       "note": ""
+    },
+    {
+      "at": "2026-12-15T09:07:34+08:00",
+      "type": "gate",
+      "by": "gate",
+      "name": "Deploy to Test success（run 49434901670，headSha d7cc167，PM2 resume-test 1.15.0，健康检查 200）",
+      "stage": "deploy-test",
+      "step": 7,
+      "exit": 0,
+      "log": "docs/deploy-runbook.md"
     }
   ]
 }
