@@ -1,5 +1,17 @@
 # 更新日志
 
+## [1.15.0] - 2026-12-14
+
+### 工作经历封面修正 + issue #38 P2 加固（spec：`docs/specs/2026-12-14-experience-cover-p2-hardening.md` rev 2，signed）
+
+- **变更摘要**：工作经历区删除封面白色数据压图（近7年 / 1400h / 9年），四张封面改为按项目标题关键词映射（RMS→`exp-rms.jpg`、AI→`exp-ai.jpg`、RPA→`exp-rpa.jpg`、ERP→`exp-erp.jpg`），新增 AI 封面 `public/img/exp-ai.jpg`；RMS 项目要点新增「系统定位（FSC / ERP 对接）」；保持 01/03 图左文右、02/04 文左图右的镜像结构与两列等宽等高
+- **安全加固（issue #38）**：`/api/restore` 回滚前复跑 `validateResumeData`，结构非法返回 400「备份数据结构非法」且不写入；413 超限统一由 `sendBodyTooLarge` 返回并回收连接（`Connection: close` + `req.destroy()`，实测 14ms）
+- **新增**：`test/test.py` 新增 C6/C7/C10/C12 用例；`COVER_ARTS.ai` 内联 SVG 兜底，`svgArt('ai')` 不再跨项目回退
+- **修复**：版本号 `package.json` 1.14.0 → 1.15.0；`test/test.py.gz`、`public/app.js.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 339 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
+- **影响面**：`server.js`、`public/app.js`、`data/resume.json`、`docs/canon/profile.md`、`public/img/exp-ai.jpg`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站 `public/style.css` 零改动；零依赖不变
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署；数据回滚用 `data/backups/` 最近备份
+
 ## [1.14.0] - 2026-12-11
 
 ### admin 可视化简历编辑器（spec：`docs/specs/2026-12-11-admin-resume-editor.md` rev 1，signed）
@@ -11,6 +23,7 @@
 - **测试**：`test/test.py` 新增 16 条 admin 后端用例（C6-C9 / C11-C14 + §7 边界）；新增 `test/test_admin_editor.py`（Playwright 真实浏览器 23 条用例 C1-C5 / C10）；全量 330/330 + 23/23 + 打印 64/64，SKIP 0
 - **影响面**：`server.js`、`public/admin.html|js|css`、`test/*`、`.gitignore`、`scripts/ci-deploy.sh`；主站 `public/app.js` / `public/style.css` 零改动；零依赖不变
 - **回滚**：`git revert` 本次提交；数据可用 admin「备份与回滚」面板恢复
+- **生产部署**：PR #37 合并（2026-12-14），Deploy to Production success（run 49193320625）；生产验证 `/` 302、`/ai` `/fullstack` `/erp` `/pm` 200、`/admin` 新版（`?v=195`）、`/admin.js` 69579 字节、`/api/source-info` 未登录 401、`/api/data` 200
 
 ## [1.13.0] - 2026-12-10
 

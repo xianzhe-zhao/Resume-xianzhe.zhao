@@ -66,6 +66,7 @@
 
 技术栈：Java · Spring Boot · Vue3 + TypeScript · ASP.NET · PostgreSQL · pgvector · Linux · SCP
 
+- **系统定位（FSC / ERP 对接）**：RMS 是与 ERP 系统对接、供 FSC（全国各大维修站）人员使用的系统，负责把返品流程中的登记判定结果发送给 ERP 系统。
 - **主导 .NET → Java 全量重构（项目负责人）**：8 人团队、历时 6 个月，完成 40+ 页面与全部服务端逻辑重构及 Windows → Linux 环境迁移；负责前后端接口设计、开发与重构后全量功能验收。
 - **设计高可用部署架构**：LB → Nginx ×2（Web 层）→ WAS ×2（应用层）四层架构，基于三星自建 VM 承载，实现双机热备与负载均衡。
 - **开发 RMS 智能问答机器人（RAG）**：基于 pgvector + 自研 Qwen embedding 构建知识库，接入企业自建 AI 平台的 GLM 大模型；采用业务感知的两级切分（先按产品线「家电 / 手机」隔离，再按流程环节「入库 / 出库 / 验收 / 登记判定」切分），替代固定长度切分。

@@ -385,6 +385,33 @@ function sendJSON(res, code, obj, headers) {
   res.writeHead(code, h);
   res.end(JSON.stringify(obj));
 }
+// 413 统一出口（C7）：请求体超限后先正常送达 413，再在 1 秒内回收连接。
+// 1) 响应头加 Connection: close，让客户端不再复用这条连接；
+// 2) res.end 回调（响应已 flush 到 socket）里 req.destroy()，避免在响应送达前掐断导致客户端收不到 413；
+// 3) settled 标记 + res 'close' 清理定时器，保证不重复结算、不悬挂；
+// 4) 1 秒兜底定时器：客户端不读完响应 / 网络慢时也强制回收（C7 后置：连接 1 秒内关闭）。
+function sendBodyTooLarge(req, res, msg) {
+  let settled = false;
+  let timer = null;
+  function settle() {
+    if (settled) return; // 不重复结算
+    settled = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    try { req.destroy(); } catch (e) { /* 已断开，忽略 */ }
+    try { res.destroy(); } catch (e) { /* 已断开，忽略 */ }
+  }
+  res.writeHead(413, Object.assign({}, SECURITY_HEADERS, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Connection': 'close'
+  }));
+  res.end(JSON.stringify({ ok: false, error: msg }), settle);
+  timer = setTimeout(settle, 1000);
+  if (timer.unref) timer.unref();
+  res.on('close', function () { if (timer) { clearTimeout(timer); timer = null; } });
+  // 客户端在响应送达前断开时 res 可能抛 'error'：显式吞掉，避免未处理 error 终止进程；
+  // 连接回收仍由上面 1 秒兜底定时器完成（C7 / spec §7「413 后客户端提前断开无副作用」）。
+  res.on('error', function () { /* 已断开，忽略 */ });
+}
 // 读取请求体（上限 MAX_BODY_SIZE = 1MB）
 // 超限时不能 req.destroy()：那会直接掐断连接，客户端收不到 413（spec §7 要求 413）。
 // 改为置 aborted 标记后 reject，让调用方照常回 413；后续数据块只消费不缓存（防内存增长），
@@ -625,7 +652,7 @@ async function handleRequest(req, res) {
     
     let body;
     try { body = await readBody(req); }
-    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    catch (e) { return sendBodyTooLarge(req, res, e.message); }
     
     try {
       const obj = JSON.parse(body || '{}');
@@ -661,7 +688,7 @@ async function handleRequest(req, res) {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
     let body;
     try { body = await readBody(req); }
-    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    catch (e) { return sendBodyTooLarge(req, res, e.message); }
     try {
       const data = JSON.parse(body);
       // 数据校验：防止写入恶意内容
@@ -690,7 +717,7 @@ async function handleRequest(req, res) {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
     let body;
     try { body = await readBody(req); }
-    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    catch (e) { return sendBodyTooLarge(req, res, e.message); }
     try {
       const obj = JSON.parse(body);
       if (!obj.data || !obj.data.startsWith('data:image/')) return sendJSON(res, 400, { ok: false, error: '非图片数据' });
@@ -750,7 +777,7 @@ async function handleRequest(req, res) {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
     let body;
     try { body = await readBody(req); }
-    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    catch (e) { return sendBodyTooLarge(req, res, e.message); }
     try {
       const data = JSON.parse(body);
       const validationError = validateInterviewData(data);
@@ -860,7 +887,7 @@ async function handleRequest(req, res) {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
     let body;
     try { body = await readBody(req); }
-    catch (e) { return sendJSON(res, 413, { ok: false, error: e.message }); }
+    catch (e) { return sendBodyTooLarge(req, res, e.message); }
     let name;
     try { name = JSON.parse(body || '{}').name; }
     catch (e) { return sendJSON(res, 400, { ok: false, error: '请求格式错误' }); }
@@ -873,7 +900,16 @@ async function handleRequest(req, res) {
     if (!fs.existsSync(src)) return sendJSON(res, 404, { ok: false, error: '备份不存在' });
     try {
       const content = fs.readFileSync(src, 'utf8');
-      JSON.parse(content); // 备份内容必须仍是合法 JSON，损坏则中止并保留原数据（C9 失败行为）
+      // 备份内容必须仍是合法 JSON，损坏则中止并保留原数据（C9 失败行为：500）
+      const backupData = JSON.parse(content);
+      // C6：回滚前复跑结构校验（与保存同一套 validateResumeData）。
+      // 顺序要求：校验必须在「备份当前版」与「写 data/resume.json」之前，
+      // 结构非法时直接 400 + 固定文案，既不生成新备份也不改动线上数据。
+      const restoreValidationError = validateResumeData(backupData);
+      if (restoreValidationError) {
+        console.warn('[SECURITY] 备份结构非法，拒绝回滚'); // 不回传校验细节 / 路径（C14）
+        return sendJSON(res, 400, { ok: false, error: '备份数据结构非法' });
+      }
       const backupName = backupCurrentData(); // 回滚前先备份当前版（C9）
       const tmp = DATA_FILE + '.tmp';
       fs.writeFileSync(tmp, content, 'utf8');
