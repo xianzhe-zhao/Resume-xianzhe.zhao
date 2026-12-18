@@ -58,6 +58,17 @@
 
 ## 4. 验证命令
 
+> **测试脚本分类（issue #45）**
+>
+> | 类别 | 文件 | 是否进 CI | 说明 |
+> |---|---|---|---|
+> | 主回归 | `test/test.py` | ✅ | 343+ 条，`deploy-*.yml` 部署前必跑 |
+> | 浏览器 | `test/test_admin_editor.py` | ✅ | 23 条 Playwright，v1.16.2 起进 CI |
+> | 打印 | `test/cdp-print.mjs` | ✅ | 64 条 CDP，v1.16.2 起进 CI |
+> | 历史契约 | `test_animation_cleanup.py` / `test_animation_polish.py` / `test_interest_images.py` / `test_resume_content.py` | ❌ | 2026-12 各 spec 的一次性验收脚本，保留作为契约证据，**不再维护**；被历史 review 报告引用 |
+> | 历史诊断 | `test/cdp-{anim-play,bp-transition,desktop-anim,mobile-*,resize-blank,skills,tablet-opacity,transition-*}.mjs` | 部分 | `cdp-skills.mjs` 进 runbook §3；其余为一次性诊断脚本 |
+
+
 ```bash
 # 全量自动化（自启 3999 端口独立服务器，不碰生产 3000）
 python test/test.py
