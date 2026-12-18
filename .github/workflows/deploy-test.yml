@@ -41,16 +41,38 @@ jobs:
 
       # 浏览器用例（issue #45）：此前 CI 只跑 test.py，Playwright 23 条与打印 64 条从未进门禁，
       # 而 CHANGELOG 却声称「全量回归 PASS」。此处补齐，缺失依赖时显式失败而非静默跳过。
-      # 用 venv 安装：runner 的 python3 是 externally-managed（PEP 668），
-      # 直接 pip install 会被拒绝；--with-deps 需要 sudo 装系统库，失败时降级为仅装浏览器。
+      #
+      # 两个「每次都装」的坑（2026-12-18 跟进）：
+      #   1) venv 放工作区里 → actions/checkout 默认 clean:true 会 git clean -ffdx，
+      #      每次 job 开始就把它删了，于是每次重装。改为放 $HOME 下（跨运行保留）。
+      #   2) `playwright install --with-deps` 会 sudo 装系统库，runner 无免密 sudo，
+      #      实测卡 36 秒后失败再回退（浏览器本来就在 ~/.cache/ms-playwright 缓存里）。
+      #      改为直接 `install chromium`：已缓存时约 1 秒。
       - name: Install browser test deps
         run: |
-          python3 -m venv .venv-ci
-          . .venv-ci/bin/activate
-          python -m pip install --quiet --disable-pip-version-check --upgrade pip
-          python -m pip install --quiet --disable-pip-version-check playwright==1.64.1
-          python -m playwright install --with-deps chromium || python -m playwright install chromium
-          echo "PLAYWRIGHT_VENV=$PWD/.venv-ci" >> "$GITHUB_ENV"
+          set -euo pipefail
+          # 放 $HOME 下：checkout 的 clean:true 只清工作目录，不会删到这里。
+          # 若 $HOME 不可写则回退到 runner 工作目录的上一级（同样不在 clean 范围内）。
+          CACHE_ROOT="$HOME/.cache"
+          mkdir -p "$CACHE_ROOT" 2>/dev/null || CACHE_ROOT="$(dirname "$GITHUB_WORKSPACE")/.ci-cache"
+          mkdir -p "$CACHE_ROOT"
+          VENV="$CACHE_ROOT/resume-ci-venv"
+          WANT="1.64.1"
+          HAVE=""
+          if [ -x "$VENV/bin/python" ]; then
+            HAVE=$("$VENV/bin/python" -c "from importlib.metadata import version; print(version('playwright'))" 2>/dev/null || true)
+          fi
+          if [ "$HAVE" = "$WANT" ]; then
+            echo "✅ playwright $WANT 已在 $VENV，跳过 pip 安装"
+          else
+            echo "⬇️  安装 playwright $WANT（当前: ${HAVE:-未安装}）"
+            python3 -m venv "$VENV"
+            "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade pip
+            "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check "playwright==$WANT"
+          fi
+          # 浏览器缓存在 ~/.cache/ms-playwright，已存在则幂等秒过；不传 --with-deps（见上）
+          "$VENV/bin/python" -m playwright install chromium
+          echo "PLAYWRIGHT_VENV=$VENV" >> "$GITHUB_ENV"
 
       - name: Run browser tests (Playwright)
         run: |
