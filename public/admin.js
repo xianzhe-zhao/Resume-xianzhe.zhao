@@ -78,6 +78,9 @@
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     var el = document.createElement('div');
     el.className = 'toast' + (type === 'err' ? ' err' : '');
+    /* 读屏播报：错误用 alert（打断），普通提示用 status（礼貌） */
+    el.setAttribute('role', type === 'err' ? 'alert' : 'status');
+    el.setAttribute('aria-live', type === 'err' ? 'assertive' : 'polite');
     el.textContent = msg;
     document.body.appendChild(el);
     /* 触发进入动画 */
@@ -212,7 +215,7 @@
     var tabs = [['resume', '简历数据源'], ['interview', '面试题库'], ['stats', '访问统计']];
     return '<div class="admin-header"><h1>简历管理后台</h1>' +
       '<div class="admin-nav">' + tabs.map(function (t) {
-        return '<span class="nav-tab' + (curTab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</span>';
+        return '<button type="button" class="nav-tab' + (curTab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '" aria-selected="' + (curTab === t[0] ? 'true' : 'false') + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
       '<button class="mini-btn" id="logoutBtn">退出登录</button></div>';
   }
@@ -223,6 +226,7 @@
         var tab = t.getAttribute('data-tab');
         if (!tab || tab === curTab) return;
         curTab = tab;
+        qsa('.nav-tab').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
         render();
       };
     });
@@ -245,7 +249,7 @@
     var verKeys = Object.keys(vers);
     var v = vers[curVer] || vers[verKeys[0]] || {};
     var verTabs = verKeys.map(function (k) {
-      return '<span class="ver-tab' + (k === curVer ? ' active' : '') + '" data-ver="' + esc(k) + '" role="tab">' + esc(vers[k].label || k) + '</span>';
+      return '<button type="button" class="ver-tab' + (k === curVer ? ' active' : '') + '" data-ver="' + esc(k) + '" role="tab" aria-selected="' + (k === curVer ? 'true' : 'false') + '">' + esc(vers[k].label || k) + '</button>';
     }).join('');
     var draftText = '草稿自动保存已开启';
     if (!DRAFT_OK) draftText = '草稿不可用（本地存储被禁用）';
@@ -279,7 +283,7 @@
   function saveBarHTML() {
     return '<div class="save-bar" id="saveBar">' +
       '<button class="btn accent" id="saveBtn">保存全部</button>' +
-      '<span id="saveStatus" class="save-status"></span>' +
+      '<span id="saveStatus" class="save-status" role="status" aria-live="polite"></span>' +
       '<span class="save-hint">保存前自动备份当前版本（保留最近 10 版）</span>' +
       '</div>';
   }
@@ -295,11 +299,11 @@
   function groupClose() { return '</div>'; }
 
   function row(label, id, bind, val) {
-    return '<div class="form-row"><label>' + esc(label) + '</label>' +
+    return '<div class="form-row"><label for="' + esc(id) + '">' + esc(label) + '</label>' +
       '<input type="text" id="' + esc(id) + '" data-bind="' + esc(bind) + '" value="' + esc(val == null ? '' : val) + '"></div>';
   }
   function rowTA(label, id, bind, val, kind, rows) {
-    return '<div class="form-row"><label>' + esc(label) + '</label>' +
+    return '<div class="form-row"><label for="' + esc(id) + '">' + esc(label) + '</label>' +
       '<textarea id="' + esc(id) + '" data-bind="' + esc(bind) + '" data-kind="' + esc(kind || 'text') + '" rows="' + (rows || 3) + '">' +
       esc(val == null ? '' : val) + '</textarea></div>';
   }
@@ -1199,11 +1203,11 @@
       '<div class="admin-card"><h2>面试题库（' + cats.reduce(function (s, c) { return s + (c.items || []).length; }, 0) + ' 题 · ' + cats.length + ' 分类）</h2>' +
       '<p class="form-hint">每条答案用 rel 绑定简历字段，用 dirs 标记所属方向。简历改动后只提示复核，不自动改写答案。</p>' +
       '<div id="interviewFilter" class="interview-filter">' +
-      '<span class="iv-chip on" data-dir="ALL">全部</span>' +
-      '<span class="iv-chip" data-dir="ai">AI</span>' +
-      '<span class="iv-chip" data-dir="fullstack">全栈</span>' +
-      '<span class="iv-chip" data-dir="erp">ERP</span>' +
-      '<span class="iv-chip" data-dir="pm">PM</span>' +
+      '<button type="button" class="iv-chip on" data-dir="ALL" aria-pressed="true">全部</button>' +
+      '<button type="button" class="iv-chip" data-dir="ai" aria-pressed="false">AI</button>' +
+      '<button type="button" class="iv-chip" data-dir="fullstack" aria-pressed="false">全栈</button>' +
+      '<button type="button" class="iv-chip" data-dir="erp" aria-pressed="false">ERP</button>' +
+      '<button type="button" class="iv-chip" data-dir="pm" aria-pressed="false">PM</button>' +
       '</div>' +
       cats.map(function (c, ci) {
         return '<div class="iv-category" data-ci="' + ci + '">' +
@@ -1244,8 +1248,9 @@
     /* 方向筛选 */
     qsa('.iv-chip').forEach(function (c) {
       c.onclick = function () {
-        qsa('.iv-chip').forEach(function (x) { x.classList.remove('on'); });
+        qsa('.iv-chip').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
         c.classList.add('on');
+        c.setAttribute('aria-pressed', 'true');
         var dir = c.getAttribute('data-dir');
         qsa('.iv-item-edit').forEach(function (item) {
           var dirsInput = item.querySelector('[id^="iv_dirs_"]');
@@ -1338,14 +1343,15 @@
       sum += t; today += p.today || 0; l7 += p.last7 || 0; l30 += p.last30 || 0;
       if (t > max) max = t;
     });
-    var td = function (v) { return '<span class="stats-num">' + v + '</span>'; };
+    /* data-label 供移动端 CSS ::before 显示（≤760px 隐藏表头后不再是无标签裸数字） */
+    var td = function (v, label) { return '<span class="stats-num" data-label="' + esc(label || '') + '">' + v + '</span>'; };
     var kpi = function (l, v) { return '<div class="stats-kpi"><span class="stats-kpi-label">' + l + '</span><span class="stats-kpi-value">' + v + '</span></div>'; };
     var body = '<div class="stats-empty"><strong>' + (STATS === false ? '统计加载失败' : '统计加载中…') + '</strong></div>';
     if (STATS) {
       body = !sum ? '<div class="stats-empty"><strong>暂无访问数据</strong>有人打开简历页面后，这里会出现各版本的打开次数</div>' :
         '<div class="stats-table"><div class="stats-row stats-row-head"><span>版本</span>' + td('累计') + td('今日') + td('近 7 天') + td('近 30 天') + '<span>占比</span></div>' + pages.map(function (p) {
           var t = p.total || 0;
-          return '<div class="stats-row"><span class="stats-ver">' + esc(p.label || p.key) + '</span>' + td(num(t)) + td(num(p.today)) + td(num(p.last7)) + td(num(p.last30)) + '<span class="stats-bar-cell"><span class="stats-bar"><i style="width:' + (t / (max || 1) * 100).toFixed(1) + '%"></i></span><span class="stats-pct">' + (t / (sum || 1) * 100).toFixed(1) + '%</span></span></div>';
+          return '<div class="stats-row"><span class="stats-ver">' + esc(p.label || p.key) + '</span>' + td(num(t), '累计') + td(num(p.today), '今日') + td(num(p.last7), '近 7 天') + td(num(p.last30), '近 30 天') + '<span class="stats-bar-cell"><span class="stats-bar"><i style="width:' + (t / (max || 1) * 100).toFixed(1) + '%"></i></span><span class="stats-pct">' + (t / (sum || 1) * 100).toFixed(1) + '%</span></span></div>';
         }).join('') + '</div>';
     }
     var upd = STATS ? new Date(STATS.generatedAt).toLocaleString('zh-CN', { hour12: false }).slice(0, 16) : '—';
@@ -1426,9 +1432,15 @@
   initDraftSupport();
   root.addEventListener('input', function () { dirty = true; });
   root.addEventListener('change', function () { dirty = true; });
+  /* resize 用 rAF 节流：fitPaper 内部有两次强制同步重排，每次 resize 事件直接调用会抖动 */
+  var resizeRaf = 0;
   window.addEventListener('resize', function () {
-    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
-    if (DATA && curTab === 'resume') fitPaper();
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(function () {
+      resizeRaf = 0;
+      if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+      if (DATA && curTab === 'resume') fitPaper();
+    });
   });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () { if (DATA && curTab === 'resume') fitPaper(); });
