@@ -1,5 +1,17 @@
 # 更新日志
 
+## [1.15.1] - 2026-12-18
+
+### 安全热修：会话原型链键鉴权绕过（P0）+ 限流记录超限崩溃
+
+- **变更摘要**：`server.js` 的 `sessions` 与 `loginAttempts` 由普通对象 `{}` 改为 `Object.create(null)`。原实现用 `sessions[token]` 真值判断会话，而普通对象继承 `Object.prototype`，任何请求方只要带 `Cookie: resume_session=__proto__`（或 `constructor` / `toString` / `valueOf` / `hasOwnProperty`）即被误判为已登录，可直接读写全部后台接口。生产环境实测可复现（`/api/data/full`、`/api/source-info`、`/api/backups`、`/api/stats` 均返回 200，`/api/check` 返回 `authed:true`）。
+- **附带修复**：`recordLoginFailure` 把「登录尝试记录超上限整体重置」提到取桶之前。原顺序为「先取桶 → 再重置 → 再读 `loginAttempts[ip].count`」，重置删掉当前 IP 的桶后必然抛 `TypeError`，导致 `/api/login` 返回 500；且 `ip=__proto__` 时会把 `count` / `lastFail` 写到 `Object.prototype`（原型污染）。
+- **新增**：`test/test.py` 新增 `test_c14b_proto_key_auth_bypass`（9 条断言）：五个原型链键均 401、`/api/check` 返回 `authed:false`、伪造会话不能写数据、随机假 token 仍 401、真实会话仍 200。
+- **修复**：版本号 `package.json` 1.15.0 → 1.15.1；`test/test.py.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 340 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
+- **影响面**：`server.js`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站 `public/app.js` / `public/style.css` 零改动；admin 前端零改动；零依赖不变
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署；本次不涉及数据文件，无需数据回滚
+
 ## [1.15.0] - 2026-12-14
 
 ### 工作经历封面修正 + issue #38 P2 加固（spec：`docs/specs/2026-12-14-experience-cover-p2-hardening.md` rev 2，signed）
@@ -10,6 +22,7 @@
 - **修复**：版本号 `package.json` 1.14.0 → 1.15.0；`test/test.py.gz`、`public/app.js.gz` 重打包并校验逐字节一致
 - **测试**：全量回归（`test.py` 339 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
 - **影响面**：`server.js`、`public/app.js`、`data/resume.json`、`docs/canon/profile.md`、`public/img/exp-ai.jpg`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站 `public/style.css` 零改动；零依赖不变
+- **部署**：test 环境 Deploy to Test success（run 49434901670，PM2 `resume-test` 1.15.0）；生产 Deploy to Production success（run 49436725472，headSha fac4251，PM2 `resume` 1.15.0，健康检查 200）；`/ai` `/fullstack` `/erp` `/pm` `/admin` `/api/data` `/img/exp-ai.jpg` 端到端全部 200，`/api/data` 已含 FSC 句
 - **回滚**：`git revert <commit>` 推回 main 触发自动重部署；数据回滚用 `data/backups/` 最近备份
 
 ## [1.14.0] - 2026-12-11
