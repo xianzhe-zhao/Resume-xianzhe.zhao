@@ -43,10 +43,12 @@ if (!ADMIN_PASSWORD || ADMIN_PASSWORD === 'admin123') {
 const VERSIONS = ['ai', 'fullstack', 'erp', 'pm'];
 const DEFAULT_VERSION = 'ai';
 
-const sessions = {}; // 内存会话，重启失效
+// 无原型对象：键来自请求方（cookie token / XFF IP），普通 {} 会继承 Object.prototype，
+// 传入 __proto__ / constructor / toString 等键会被真值判断误判为已存在（P0 鉴权绕过 + 原型污染）
+const sessions = Object.create(null); // 内存会话，重启失效
 const SESSION_TTL = 24 * 60 * 60 * 1000; // 24 小时过期
 const MAX_BODY_SIZE = 1024 * 1024; // 1MB 请求体限制
-const loginAttempts = {}; // IP 登录尝试记录
+const loginAttempts = Object.create(null); // IP 登录尝试记录
 const LOGIN_MAX_ATTEMPTS = 5; // 5 次失败后锁定
 const LOGIN_LOCK_TIME = 15 * 60 * 1000; // 锁定 15 分钟
 const LOGIN_ATTEMPTS_MAX_KEYS = 10000; // 防 XFF 伪造导致的内存膨胀上限
@@ -505,14 +507,15 @@ setInterval(cleanExpiredSessions, 60 * 60 * 1000);
 
 // 记录登录失败
 function recordLoginFailure(ip) {
-  if (!loginAttempts[ip]) loginAttempts[ip] = { count: 0, lockUntil: 0, lastFail: 0 };
-  loginAttempts[ip].count++;
-  loginAttempts[ip].lastFail = Date.now();
   // 硬上限：防伪造 IP 伪装出无限计数桶（极端情况下整体重置，牺牲计数保可用性）
+  // 必须放在取桶之前：整体重置会删掉当前 ip 的桶，若先取桶再重置，后续读 .count 会抛 TypeError
   if (Object.keys(loginAttempts).length > LOGIN_ATTEMPTS_MAX_KEYS) {
     console.warn('[SECURITY] 登录尝试记录超上限，整体重置');
     for (const k in loginAttempts) delete loginAttempts[k];
   }
+  if (!loginAttempts[ip]) loginAttempts[ip] = { count: 0, lockUntil: 0, lastFail: 0 };
+  loginAttempts[ip].count++;
+  loginAttempts[ip].lastFail = Date.now();
   if (loginAttempts[ip].count >= LOGIN_MAX_ATTEMPTS) {
     loginAttempts[ip].lockUntil = Date.now() + LOGIN_LOCK_TIME;
     console.warn('[SECURITY] IP ' + ip + ' 登录失败 ' + LOGIN_MAX_ATTEMPTS + ' 次，锁定 15 分钟');
