@@ -38,8 +38,14 @@ function check(name, cond, detail = '') {
 
 // ---- 进程级兜底清理：任何退出路径（含未捕获异常）都杀掉测试服务器与 Chrome ----
 let serverProc = null, chromeProc = null, chromeDir = null;
+const IS_WIN = process.platform === 'win32';
 process.on('exit', () => {
-  try { if (chromeProc) spawnSync('taskkill', ['/pid', String(chromeProc.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
+  try {
+    if (chromeProc) {
+      if (IS_WIN) spawnSync('taskkill', ['/pid', String(chromeProc.pid), '/T', '/F'], { stdio: 'ignore' });
+      else chromeProc.kill('SIGKILL');
+    }
+  } catch {}
   try { if (chromeDir) rmSync(chromeDir, { recursive: true, force: true, maxRetries: 3 }); } catch {}
   try { if (serverProc) serverProc.kill(); } catch {}
 });
@@ -47,23 +53,43 @@ process.on('exit', () => {
 function findChrome() {
   const env = process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH;
   if (env && existsSync(env)) return env;
-  const pf = process.env.PROGRAMFILES || 'C:\\Program Files';
-  const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
-  const local = process.env.LOCALAPPDATA || '';
-  const candidates = [
-    join(pf, 'Google/Chrome/Application/chrome.exe'),
-    join(pf86, 'Google/Chrome/Application/chrome.exe'),
-    join(local, 'Google/Chrome/Application/chrome.exe'),
-    join(pf86, 'Microsoft/Edge/Application/msedge.exe'),
-    join(pf, 'Microsoft/Edge/Application/msedge.exe'),
-  ];
+  const candidates = [];
+  if (IS_WIN) {
+    const pf = process.env.PROGRAMFILES || 'C:\Program Files';
+    const pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\Program Files (x86)';
+    const local = process.env.LOCALAPPDATA || '';
+    candidates.push(
+      join(pf, 'Google/Chrome/Application/chrome.exe'),
+      join(pf86, 'Google/Chrome/Application/chrome.exe'),
+      local ? join(local, 'Google/Chrome/Application/chrome.exe') : '',
+      join(pf86, 'Microsoft/Edge/Application/msedge.exe'),
+      join(pf, 'Microsoft/Edge/Application/msedge.exe'),
+    );
+  } else {
+    // Linux / macOS：常见安装路径 + PATH 查找（CI 自托管 runner 是 Linux）
+    candidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    );
+    for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+      try {
+        const found = spawnSync('which', [name], { encoding: 'utf8' });
+        if (found.status === 0 && found.stdout && found.stdout.trim()) candidates.push(found.stdout.trim());
+      } catch {}
+    }
+  }
   for (const c of candidates) if (c && existsSync(c)) return c;
   return null;
 }
 
 async function launchChrome() {
   const exe = findChrome();
-  if (!exe) throw new Error('未找到 Chrome/Edge，可设 CHROME_PATH 环境变量');
+  if (!exe) throw new Error('未找到 Chrome/Chromium/Edge；可设 CHROME_PATH 环境变量指向浏览器可执行文件');
   chromeDir = mkdtempSync(join(tmpdir(), 'resume-cdp-'));
   const args = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${chromeDir}`,
@@ -71,6 +97,8 @@ async function launchChrome() {
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--force-color-profile=srgb', '--window-size=1440,900', 'about:blank',
   ];
+  // Linux 上以 root / 无 user namespace 运行时必须关沙箱，否则 Chrome 启动即崩
+  if (!IS_WIN) args.push('--no-sandbox', '--disable-dev-shm-usage');
   chromeProc = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';

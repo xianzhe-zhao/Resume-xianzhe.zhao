@@ -2,6 +2,14 @@
 
 > 适用于国内服务器部署 Node.js/Python 项目的完整 CI/CD 方案
 
+> **注意：本文是通用搭建教程，其中的文件名（`deploy.yml` / `deploy.sh`）与本仓库实际结构不同。**
+> 本仓库实际使用：
+> - `.github/workflows/deploy-test.yml`（test 分支 → 3002）与 `deploy-prod.yml`（main 分支 → 3000）
+> - `scripts/ci-deploy.sh test|prod`（唯一部署脚本；`deploy.sh` / `deploy.bat` 已于 v1.7.0 删除）
+> - 真实密码只存服务器 `~/.secrets/resume.env`，workflow 不注入任何 secret
+>
+> 照搬教程前请先对照本仓库实际文件，避免引用不存在的脚本。
+
 ---
 
 ## 📋 目录

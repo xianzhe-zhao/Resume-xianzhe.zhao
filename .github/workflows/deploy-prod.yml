@@ -5,10 +5,20 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 同一分支连续 push 时串行执行，避免并发操作同一部署目录 / PM2 进程 / 备份（issue #45）
+concurrency:
+  group: deploy-prod-${{ github.ref }}
+  cancel-in-progress: false
+
+# 最小权限：只需读仓库内容（部署在自托管 runner 本机完成）
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to Production
     runs-on: self-hosted
+    timeout-minutes: 30
     if: github.ref == 'refs/heads/main'
 
     steps:
@@ -29,10 +39,31 @@ jobs:
           sha256sum public/app.js public/style.css test/test.py > /tmp/artifact-hashes-pre.txt
           cat /tmp/artifact-hashes-pre.txt
 
+      # 注：test.py 在临时目录启动服务器时无条件设置 ADMIN_PASSWORD=testpass123，
+      # 因此不再注入 secrets（注入值不会被使用，反而让真实生产密码暴露给仓库测试代码，issue #45）
       - name: Run tests
-        env:
-          ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
         run: python3 test/test.py
+
+      # 浏览器用例（issue #45）：此前 CI 只跑 test.py，Playwright 23 条与打印 64 条从未进门禁，
+      # 而 CHANGELOG 却声称「全量回归 PASS」。此处补齐，缺失依赖时显式失败而非静默跳过。
+      # 用 venv 安装：runner 的 python3 是 externally-managed（PEP 668），
+      # 直接 pip install 会被拒绝；--with-deps 需要 sudo 装系统库，失败时降级为仅装浏览器。
+      - name: Install browser test deps
+        run: |
+          python3 -m venv .venv-ci
+          . .venv-ci/bin/activate
+          python -m pip install --quiet --disable-pip-version-check --upgrade pip
+          python -m pip install --quiet --disable-pip-version-check playwright==1.64.1
+          python -m playwright install --with-deps chromium || python -m playwright install chromium
+          echo "PLAYWRIGHT_VENV=$PWD/.venv-ci" >> "$GITHUB_ENV"
+
+      - name: Run browser tests (Playwright)
+        run: |
+          . "$PLAYWRIGHT_VENV/bin/activate"
+          python test/test_admin_editor.py
+
+      - name: Run print tests (CDP)
+        run: node test/cdp-print.mjs
 
       - name: Deploy to Production
         run: bash /home/xianzhe/actions-runner/_work/Resume-xianzhe.zhao/Resume-xianzhe.zhao/scripts/ci-deploy.sh prod
