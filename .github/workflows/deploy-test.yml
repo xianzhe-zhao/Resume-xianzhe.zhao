@@ -41,13 +41,21 @@ jobs:
 
       # 浏览器用例（issue #45）：此前 CI 只跑 test.py，Playwright 23 条与打印 64 条从未进门禁，
       # 而 CHANGELOG 却声称「全量回归 PASS」。此处补齐，缺失依赖时显式失败而非静默跳过。
+      # 用 venv 安装：runner 的 python3 是 externally-managed（PEP 668），
+      # 直接 pip install 会被拒绝；--with-deps 需要 sudo 装系统库，失败时降级为仅装浏览器。
       - name: Install browser test deps
         run: |
-          python3 -m pip install --quiet --disable-pip-version-check playwright==1.64.1
-          python3 -m playwright install --with-deps chromium
+          python3 -m venv .venv-ci
+          . .venv-ci/bin/activate
+          python -m pip install --quiet --disable-pip-version-check --upgrade pip
+          python -m pip install --quiet --disable-pip-version-check playwright==1.64.1
+          python -m playwright install --with-deps chromium || python -m playwright install chromium
+          echo "PLAYWRIGHT_VENV=$PWD/.venv-ci" >> "$GITHUB_ENV"
 
       - name: Run browser tests (Playwright)
-        run: python3 test/test_admin_editor.py
+        run: |
+          . "$PLAYWRIGHT_VENV/bin/activate"
+          python test/test_admin_editor.py
 
       - name: Run print tests (CDP)
         run: node test/cdp-print.mjs
