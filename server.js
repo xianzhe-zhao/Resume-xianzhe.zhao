@@ -165,17 +165,6 @@ function validateInterviewData(data) {
   return checkIVString(data, 'root');
 }
 
-// HTML 转义：防止 XSS
-function escapeForScript(str) {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-    .replace(/'/g, '\\u0027')
-    .replace(/"/g, '\\u0022');
-}
-
 /* ---------- 工具 ---------- */
 function loadData() { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
 function saveData(data) {
