@@ -26,9 +26,11 @@ PORT=3000 ADMIN_PASSWORD=你的密码 node server.js
 | 路径 | 求职意向 | 适用场景 |
 |------|---------|---------|
 | `/ai` | AI 应用开发工程师 | 投 AI 相关开发岗（默认，最高优先级） |
-| `/it` | IT 技术支持工程师 | 投 IT 技术支持岗 |
-| `/test` | 测试开发工程师 | 投测试岗 |
+| `/fullstack` | 全栈开发工程师 | 投全栈 / 前后端开发岗 |
 | `/erp` | ERP 实施顾问 | 投 ERP 相关岗位 |
+| `/pm` | 技术项目经理 | 投项目管理岗 |
+
+> 旧链接 `/it` `/test` 仍保留 302 重定向到 `/ai`，保证历史链接可用。
 
 每个版本共享同一份基础数据（经历/教育/技能/证书），仅调整求职意向、个人简介、核心优势排序——同底稿换视角，方便维护。
 
@@ -48,11 +50,10 @@ resume/
 │   ├── style.css             # 共享样式
 │   └── fonts/                # 本地字体（Jost）
 ├── test/
-│   ├── test.py               # Python 自动化测试（246 项）
-│   └── cdp-print.mjs         # 打印/存为 PDF 流程 CDP 实测（31 项）
+│   ├── test.py               # Python 自动化测试（343 项）
+│   └── cdp-print.mjs         # 打印/存为 PDF 流程 CDP 实测（64 项）
 ├── scripts/
-│   ├── deploy.sh             # Linux/macOS 部署脚本
-│   └── deploy.bat            # Windows 部署脚本
+│   └── ci-deploy.sh          # CI 部署脚本（自托管 Runner 调用）
 ├── .github/workflows/
 │   └── deploy.yml            # GitHub Actions CI/CD 配置
 ├── docs/specs/               # 契约 spec 文档
@@ -76,7 +77,7 @@ resume/
 ### 应用层安全
 - ✅ **存储型 XSS 防护**：数据中的 `</script>` 等危险内容被转义
 - ✅ **数据校验**：保存时验证 JSON 结构，拒绝畸形数据
-- ✅ **隐私脱敏**：公开 API 自动隐藏手机号/微信（显示为 `****`）
+- ✅ **数据公开**：`/api/data` 返回完整数据（用户决策，不脱敏；手机/微信/邮箱均为真实值）
 - ✅ **文件上传校验**：魔数（magic bytes）验证，禁止 SVG，白名单扩展名
 - ✅ **路径遍历防护**：严格的路径校验，防止 `../../etc/passwd` 攻击
 - ✅ **安全响应头**：CSP、X-Frame-Options、X-Content-Type-Options 等
@@ -97,15 +98,15 @@ resume/
 ## 测试
 
 ```bash
-python test/test.py      # 246 项自动化测试（含 9 项安全测试）
-node test/cdp-print.mjs  # 31 项打印/存为 PDF 流程 CDP 实测（需本机 Chrome/Edge）
+python test/test.py      # 343 项自动化测试（含安全 / 鉴权 / 部署保留用例）
+node test/cdp-print.mjs  # 64 项打印/存为 PDF 流程 CDP 实测（需本机 Chrome/Edge）
 ```
 
 ### 测试覆盖
 - **核心功能**：多版本页面、数据 API、静态资源、鉴权/保存/头像上传
 - **视觉还原**：暖色配色、8 区编号式结构、Hero 增强、镜像交错时间线卡
 - **打印版式**：横竖版选择对话框、多页打印修复、A4 横竖版模板
-- **安全加固**：XSS 防护、数据校验、隐私脱敏、路径遍历防护、登录限流
+- **安全加固**：XSS 防护、数据校验、路径遍历防护、登录限流、会话原型链防护
 
 ---
 
@@ -211,15 +212,15 @@ PM2 版本不匹配会导致退出码非零，workflow 中已用 `|| true` 处�
 
 ### 手动部署
 
-```bash
-# Linux/macOS
-bash scripts/deploy.sh test    # 部署到测试环境
-bash scripts/deploy.sh prod    # 部署到生产环境（需确认）
+部署由 CI 自动触发，**不要**在服务器上手工执行脚本：
 
-# Windows
-scripts\deploy.bat test
-scripts\deploy.bat prod
+```bash
+git push origin test    # 触发 Deploy to Test → 测试环境（3002）
+# 通过 PR 合并到 main 后触发 Deploy to Production → 生产环境（3000）
 ```
+
+脚本 `scripts/deploy.sh` / `deploy.bat` 已于 v1.7.0 删除（含默认密码回退隐患）。
+如需在服务器上手动重跑，用 `bash scripts/ci-deploy.sh test|prod`（需 `~/.secrets/resume.env`）。
 
 ---
 
@@ -384,7 +385,7 @@ gh pr create --base main --head test --title "deploy: 合并 test 到 main"
 
 **安全加固 + CI/CD 自动部署**
 - 修复存储型 XSS 漏洞
-- 添加数据校验和隐私脱敏
+- 添加数据校验（脱敏已于 v1.11.0 按用户决策取消）
 - 文件上传魔数校验
 - 登录限流和会话过期
 - GitHub Actions 自托管 Runner 自动部署

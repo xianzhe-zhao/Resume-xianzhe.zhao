@@ -37,7 +37,7 @@
 防火墙对 >36KB 上传拦截，`public/app.js`、`public/style.css`、`test/test.py` 以 `.gz` 入库，CI 用 `gunzip -kf` 还原后再部署。
 
 - 部署真源：`public/app.js.gz`、`public/style.css.gz`、`test/test.py.gz`
-- 明文文件（`public/app.js`、`public/style.css`、`test/test.py`）当前仍被 git 跟踪；`public/app.js` 已在 `.gitignore` 登记为运行时解包产物。因防火墙 36KB 限制，本次只提交 `.gz`，明文变更不入库（`.gitignore` 补登与 `git rm --cached` 另开 spec 处理）
+- 明文文件（`public/app.js`、`public/style.css`、`test/test.py`）**已不入库**（v1.11.0 C4 完成 `git rm --cached` + `.gitignore` 登记），仓库只有 `.gz` 真源；本地运行时由 `unpackVendored()` 或 `gunzip -kf` 还原
 - 本地开发/测试前先解包：`gunzip -kf public/app.js.gz public/style.css.gz test/test.py.gz`
 - 改完明文后必须重新打包并校验：`gzip -9 -n -c public/app.js > public/app.js.gz`，再解压比对字节一致
 
@@ -53,6 +53,8 @@
 | 4 | 管理后台鉴权与保存 | 登录 200/401、会话 Cookie、保存校验、头像上传魔数校验 | `test.py [4]` 段 |
 | 5 | 打印/PDF 版式 | 横竖版对话框、预览条、导出 1 页 | `node test/cdp-print.mjs` |
 | 6 | 访问统计（v1.13.0 新增） | `/admin` →「访问统计」tab 显示四版本 累计/今日/近7天/近30天；`GET /api/stats` 未登录 401、登录 200 且 pages 四项六字段；爬虫 UA 不计数 | `test.py [PV]` 段 + `curl` 断言 |
+| 7 | admin 可视化简历编辑器（v1.14.0 新增） | 左右分栏 + A4 白纸实时预览 + 四版本切换 + 7 个表单分组；`GET /api/source-info` 数据源信息；`POST /api/save` 保存前自动备份；`GET /api/backups` + `POST /api/restore` 备份回滚；草稿 localStorage 自动保留 | `test/test_admin_editor.py`（23 条 Playwright）+ `test.py [ADMIN]` 段 |
+| 8 | 部署保留线上数据（v1.16.0 新增） | `ci-deploy.sh` 的 rsync 排除 `data/resume.json` / `data/interview.json` / `public/uploads`，部署不覆盖 admin 编辑与上传 | `test.py test_c9b_deploy_preserve_runtime_data` |
 
 ## 4. 验证命令
 
