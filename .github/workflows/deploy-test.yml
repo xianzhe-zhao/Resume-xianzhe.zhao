@@ -36,6 +36,11 @@ jobs:
 
       # 注：test.py 在临时目录启动服务器时无条件设置 ADMIN_PASSWORD=testpass123，
       # 因此不再注入 secrets（注入值不会被使用，反而让真实密码暴露给仓库测试代码，issue #45）
+      - name: Compute artifact hashes (pre-deploy)
+        run: |
+          sha256sum public/app.js public/style.css > /tmp/artifact-hashes-pre.txt
+          cat /tmp/artifact-hashes-pre.txt
+
       - name: Run tests
         run: python3 test/test.py
 
@@ -95,6 +100,23 @@ jobs:
             echo "❌ 测试环境验证失败：HTTP $HTTP_CODE"
             exit 1
           fi
+
+      # issue #45：此前测试环境只断言 /ai 返回 200，不校验产物是否为新版本；
+      # 生产已有 hash 比对，测试环境补齐同口径（防止部署了旧产物仍报绿）。
+      - name: Verify deployed artifact hashes
+        run: |
+          sha256sum /home/xianzhe/Project/resume-test/public/app.js                     /home/xianzhe/Project/resume-test/public/style.css > /tmp/artifact-hashes-post.txt 2>/dev/null || true
+          echo "--- pre-deploy hashes ---"; cat /tmp/artifact-hashes-pre.txt
+          echo "--- post-deploy hashes ---"; cat /tmp/artifact-hashes-post.txt
+          PRE_APP=$(grep 'public/app.js' /tmp/artifact-hashes-pre.txt | awk '{print $1}')
+          POST_APP=$(grep 'public/app.js' /tmp/artifact-hashes-post.txt | awk '{print $1}')
+          PRE_CSS=$(grep 'public/style.css' /tmp/artifact-hashes-pre.txt | awk '{print $1}')
+          POST_CSS=$(grep 'public/style.css' /tmp/artifact-hashes-post.txt | awk '{print $1}')
+          if [ "$PRE_APP" != "$POST_APP" ] || [ "$PRE_CSS" != "$POST_CSS" ]; then
+            echo "❌ 产物 hash 不一致：测试环境部署产物与源不一致"
+            exit 1
+          fi
+          echo "✅ 测试环境产物 hash 比对一致"
 
       - name: Upload deploy diagnostics on failure
         if: failure()
