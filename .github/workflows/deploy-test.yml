@@ -5,10 +5,20 @@ on:
     branches: [test]
   workflow_dispatch:
 
+# 同一分支连续 push 时串行执行，避免并发操作同一部署目录 / PM2 进程 / 备份（issue #45）
+concurrency:
+  group: deploy-test-${{ github.ref }}
+  cancel-in-progress: false
+
+# 最小权限：只需读仓库内容（部署在自托管 runner 本机完成）
+permissions:
+  contents: read
+
 jobs:
   test-and-deploy:
     name: Test & Deploy to Test Env
     runs-on: self-hosted
+    timeout-minutes: 30
     if: github.ref == 'refs/heads/test'
 
     steps:
@@ -24,10 +34,23 @@ jobs:
           gunzip -kf public/style.css.gz
           echo "restored: $(wc -c < test/test.py) bytes test.py, $(wc -c < public/app.js) bytes app.js, $(wc -c < public/style.css) bytes style.css"
 
+      # 注：test.py 在临时目录启动服务器时无条件设置 ADMIN_PASSWORD=testpass123，
+      # 因此不再注入 secrets（注入值不会被使用，反而让真实密码暴露给仓库测试代码，issue #45）
       - name: Run tests
-        env:
-          ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
         run: python3 test/test.py
+
+      # 浏览器用例（issue #45）：此前 CI 只跑 test.py，Playwright 23 条与打印 64 条从未进门禁，
+      # 而 CHANGELOG 却声称「全量回归 PASS」。此处补齐，缺失依赖时显式失败而非静默跳过。
+      - name: Install browser test deps
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check playwright==1.64.1
+          python3 -m playwright install --with-deps chromium
+
+      - name: Run browser tests (Playwright)
+        run: python3 test/test_admin_editor.py
+
+      - name: Run print tests (CDP)
+        run: node test/cdp-print.mjs
 
       - name: Deploy to Test
         run: bash /home/xianzhe/actions-runner/_work/Resume-xianzhe.zhao/Resume-xianzhe.zhao/scripts/ci-deploy.sh test
