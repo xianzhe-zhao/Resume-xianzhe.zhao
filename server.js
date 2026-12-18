@@ -47,7 +47,10 @@ const DEFAULT_VERSION = 'ai';
 // 传入 __proto__ / constructor / toString 等键会被真值判断误判为已存在（P0 鉴权绕过 + 原型污染）
 const sessions = Object.create(null); // 内存会话，重启失效
 const SESSION_TTL = 24 * 60 * 60 * 1000; // 24 小时过期
-const MAX_BODY_SIZE = 1024 * 1024; // 1MB 请求体限制
+const MAX_BODY_SIZE = 1024 * 1024; // 1MB 请求体限制（数据类接口）
+// 头像上传专用上限（issue #42）：base64 膨胀 4/3，2MB 原图编码后约 2.73MB；
+// 留足余量取 3MB，保证界面声明的「限 2MB」真正可达，而非被 1MB 请求体上限拦成 413。
+const MAX_UPLOAD_BODY_SIZE = 3 * 1024 * 1024;
 const loginAttempts = Object.create(null); // IP 登录尝试记录
 const LOGIN_MAX_ATTEMPTS = 5; // 5 次失败后锁定
 const LOGIN_LOCK_TIME = 15 * 60 * 1000; // 锁定 15 分钟
@@ -414,11 +417,13 @@ function sendBodyTooLarge(req, res, msg) {
   // 连接回收仍由上面 1 秒兜底定时器完成（C7 / spec §7「413 后客户端提前断开无副作用」）。
   res.on('error', function () { /* 已断开，忽略 */ });
 }
-// 读取请求体（上限 MAX_BODY_SIZE = 1MB）
+// 读取请求体（默认上限 MAX_BODY_SIZE = 1MB；头像上传传 MAX_UPLOAD_BODY_SIZE = 3MB）
 // 超限时不能 req.destroy()：那会直接掐断连接，客户端收不到 413（spec §7 要求 413）。
 // 改为置 aborted 标记后 reject，让调用方照常回 413；后续数据块只消费不缓存（防内存增长），
 // end / error 在 aborted 后不再重复 resolve / reject。
-function readBody(req) {
+function readBody(req, maxSize) {
+  const limit = maxSize || MAX_BODY_SIZE;
+  const limitText = limit >= 1024 * 1024 ? Math.round(limit / (1024 * 1024)) + 'MB' : Math.round(limit / 1024) + 'KB';
   return new Promise(function (resolve, reject) {
     const chunks = []; // 以 Buffer 收集，最后统一解码，防止多字节 UTF-8 跨块损坏
     let size = 0;
@@ -426,10 +431,10 @@ function readBody(req) {
     req.on('data', function (c) {
       if (aborted) return; // 超限后只让流继续消费，不再缓存
       size += c.length;
-      if (size > MAX_BODY_SIZE) {
+      if (size > limit) {
         aborted = true;
         chunks.length = 0; // 丢弃已缓存分块，尽早释放内存
-        reject(new Error('请求体过大（限 1MB）'));
+        reject(new Error('请求体过大（限 ' + limitText + '）'));
         return;
       }
       chunks.push(c);
@@ -634,7 +639,9 @@ async function handleRequest(req, res) {
       const data = loadData();
       return sendJSON(res, 200, { ok: true, data: { base: data.base, versions: data.versions, en: data.en || null } });
     } catch (e) {
-      return sendJSON(res, 500, { ok: false, error: '读取数据失败: ' + e.message });
+      // C14：错误细节只进服务端日志，响应体用固定文案（e.message 可能含服务器绝对路径）
+      console.error('[DATA] 读取失败: ' + e.message);
+      return sendJSON(res, 500, { ok: false, error: '读取数据失败' });
     }
   }
 
@@ -708,18 +715,29 @@ async function handleRequest(req, res) {
         console.error('[BACKUP] 备份失败，中止保存: ' + e.message); // 不回传路径（C14）
         return sendJSON(res, 500, { ok: false, error: '备份失败，已中止保存' });
       }
-      saveData(data);
+      try {
+        saveData(data);
+      } catch (e) {
+        // 写盘失败（磁盘满 / 权限拒绝）是服务端故障，不是客户端数据格式问题 → 500 且不泄露路径
+        console.error('[SAVE] 写入失败: ' + e.message); // C14：不回传路径
+        return sendJSON(res, 500, { ok: false, error: '保存失败，请稍后重试' });
+      }
       console.log('[SAVE] 数据已更新 by session');
       return sendJSON(res, 200, { ok: true });
     }
-    catch (e) { return sendJSON(res, 400, { ok: false, error: '数据格式错误: ' + e.message }); }
+    catch (e) {
+      // JSON.parse 失败等客户端数据问题 → 400，固定文案（C14：e.message 可能含路径）
+      console.warn('[SAVE] 请求数据无法解析: ' + e.message);
+      return sendJSON(res, 400, { ok: false, error: '数据格式错误' });
+    }
   }
 
   // 头像上传（需登录）：接收 base64 图片，存到 public/uploads/，返回可访问路径
   if (p === '/api/upload' && req.method === 'POST') {
     if (!getSession(req)) return sendJSON(res, 401, { ok: false, error: '未登录' });
     let body;
-    try { body = await readBody(req); }
+    // 头像专用上限（3MB 请求体 → 约 2.2MB 原图），保证界面声明的「限 2MB」可达（issue #42）
+    try { body = await readBody(req, MAX_UPLOAD_BODY_SIZE); }
     catch (e) { return sendBodyTooLarge(req, res, e.message); }
     try {
       const obj = JSON.parse(body);
@@ -756,12 +774,22 @@ async function handleRequest(req, res) {
         return sendJSON(res, 400, { ok: false, error: '图片内容验证失败' });
       }
       const uploadsDir = path.join(PUBLIC_DIR, 'uploads');
-      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-      const fname = 'avatar.' + safeExt;
-      fs.writeFileSync(path.join(uploadsDir, fname), buf);
-      console.log('[UPLOAD] 头像已更新: ' + fname);
-      return sendJSON(res, 200, { ok: true, path: '/uploads/' + fname });
-    } catch (e) { return sendJSON(res, 400, { ok: false, error: '上传失败: ' + e.message }); }
+      try {
+        if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+        const fname = 'avatar.' + safeExt;
+        fs.writeFileSync(path.join(uploadsDir, fname), buf);
+        console.log('[UPLOAD] 头像已更新: ' + fname);
+        return sendJSON(res, 200, { ok: true, path: '/uploads/' + fname });
+      } catch (e) {
+        // 写盘失败是服务端故障 → 500，且不回传路径（C14）
+        console.error('[UPLOAD] 写入失败: ' + e.message);
+        return sendJSON(res, 500, { ok: false, error: '上传失败，请稍后重试' });
+      }
+    } catch (e) {
+      // JSON.parse 失败等客户端问题 → 400，固定文案（C14）
+      console.warn('[UPLOAD] 请求数据无法解析: ' + e.message);
+      return sendJSON(res, 400, { ok: false, error: '上传失败' });
+    }
   }
 
   // 面试题库 API
@@ -788,12 +816,22 @@ async function handleRequest(req, res) {
         console.warn('[SECURITY] 面试题库校验失败: ' + validationError);
         return sendJSON(res, 400, { ok: false, error: '数据校验失败: ' + validationError });
       }
-      const tmp = INTERVIEW_FILE + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-      fs.renameSync(tmp, INTERVIEW_FILE);
+      try {
+        const tmp = INTERVIEW_FILE + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+        fs.renameSync(tmp, INTERVIEW_FILE);
+      } catch (e) {
+        // 写盘失败是服务端故障 → 500，不回传路径（C14）
+        console.error('[INTERVIEW] 写入失败: ' + e.message);
+        return sendJSON(res, 500, { ok: false, error: '保存失败，请稍后重试' });
+      }
       console.log('[INTERVIEW] 面试题库已更新 by session');
       return sendJSON(res, 200, { ok: true });
-    } catch (e) { return sendJSON(res, 400, { ok: false, error: '数据格式错误: ' + e.message }); }
+    } catch (e) {
+      // JSON.parse 失败等客户端问题 → 400，固定文案（C14）
+      console.warn('[INTERVIEW] 请求数据无法解析: ' + e.message);
+      return sendJSON(res, 400, { ok: false, error: '数据格式错误' });
+    }
   }
 
   // 访问统计 API（需登录；C5）：未登录 401，已登录返回四版本 累计 / 今日 / 近 7 天 / 近 30 天
