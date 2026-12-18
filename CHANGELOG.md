@@ -1,5 +1,28 @@
 # 更新日志
 
+## [1.16.1] - 2026-12-18
+
+### admin 可访问性修复 + 文档漂移修正 + 测试假绿修复（issue #43 / #44 / #45）
+
+- **变更摘要**：修复 admin 后台 5 项 WCAG 可访问性缺陷（对比度 / 焦点环 / 键盘操作 / label 关联 / 移动端统计表标签），清理死代码与重复 CSS，修正 README 与 runbook 的过期陈述，并修掉两处恒真的测试断言。
+
+- **可访问性（issue #43，P2）**：
+  - **对比度**：主 CTA 与所有 accent 底按钮的文字色由 `--surface`（#fffdf8 on #e08a3c = **2.62:1**）改为 `--ink`（**4.52:1**，过 WCAG AA 4.5:1）；hover 底色改用 `--accent-ink`（surface on #9a5518 = **5.60:1**）。涉及 `.btn.accent`、`.btn:hover`、`.mini-btn.accent`、`.iv-chip.on`、`.group-tag.shared`、`::selection`、`::file-selector-button`。头像占位首字母由 `--accent`（2.17:1）改为 `--accent-ink`（4.64:1）。
+  - **焦点环**：`outline` 由 `--accent-soft`（1.01–1.20:1）改为 `--accent-ink`（5.60:1），并移除会改变元素圆角的 `border-radius` 声明。
+  - **键盘操作**：`.nav-tab`、`.ver-tab`、`.iv-chip` 由 `<span>` 改为 `<button type="button">`，补 `aria-selected` / `aria-pressed` 并随状态同步；CSS 重置 button 默认样式。
+  - **表单 label**：`row()` / `rowTA()` 补 `for` 属性，覆盖全部约 40 个字段（WCAG 1.3.1 / 4.1.2）。
+  - **移动端统计表**：`td()` 补 `data-label`，≤760px 由 CSS `::before` 显示，隐藏表头后不再是无标签裸数字。
+  - **其他**：补 `prefers-reduced-motion`（与主站 style.css 对齐）；toast 与 `#saveStatus` 补 `role` / `aria-live`；resize 加 rAF 节流；补 `@media print` 解除 A4 预览被 100vh 裁切。
+- **文档漂移（issue #44，P3）**：README 版本表由 `/it` `/test` 改为 `/fullstack` `/pm`（旧链接仍 302）；测试数 246→343、31→64；删除已取消的「隐私脱敏」陈述；部署命令改为推送分支触发 CI（`deploy.sh` / `deploy.bat` 已于 v1.7.0 删除）。runbook §2 删除「明文仍被 git 跟踪」（v1.11.0 C4 已完成 `git rm --cached`）；§3 补 admin 可视化编辑器与部署保留数据两项。
+- **死代码清理**：`server.js` 删除零调用的 `escapeForScript()`；`admin.css` 删除 `select` 整套样式（元素恒 hidden）、`.textarea-tall`（零引用）、`pre::-webkit-scrollbar` 组（无 `<pre>`、容器无 overflow）、以及与 `.form-row` 规则逐条重复的 35 行输入框样式。
+- **CSS 特异性修正**：`#educationEditor`(1,0,0) 改为 `.education-editor`(0,1,0)，教育卡片间距与技能/经历统一。
+- **测试假绿（issue #45，P2）**：「主站零改动」断言原本检查未跟踪的 `public/app.js` / `public/style.css`（git 永远看不到改动 → 恒真），改为检查 `.gz` 真源；自反断言补上带空格的版本元组形式，并精确为「带空格元组只出现在 `PV_VERSIONS` 契约常量定义处」。
+- **修复**：版本号 `package.json` 1.16.0 → 1.16.1；`test/test.py.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 343 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
+- **影响面**：`public/admin.css`、`public/admin.js`、`server.js`、`README.md`、`docs/deploy-runbook.md`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站 `public/app.js` / `public/style.css` 零改动；零依赖不变
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署
+- **关联 issue**：#43（可访问性）、#44（文档漂移）、#45（测试假绿）
+
 ## [1.16.0] - 2026-12-18
 
 ### 部署保留线上数据 + 错误响应脱敏 + 上传上限修正（issue #41 / #42）
