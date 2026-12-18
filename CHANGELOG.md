@@ -1,5 +1,27 @@
 # 更新日志
 
+## [1.16.3] - 2026-12-18
+
+### CI 安装步骤去重 + 去掉无效 sudo（issue #45 跟进）
+
+- **变更摘要**：把 CI 里的 Playwright 安装从「每次全量重装」改为「已装则跳过」，并去掉必然失败的 `--with-deps`。实测单次 job 从 37 秒降到约 1 秒。
+- **问题 1：venv 放在工作区里，每次被 checkout 清掉**。`actions/checkout@v4` 默认 `clean: true` 会执行 `git clean -ffdx`，`.venv-ci` 是未跟踪目录 → 每次 job 开始就被删，于是每次重装。改为放 `$HOME/.cache/resume-ci-venv`（工作目录之外，跨运行保留），并加版本比对：`importlib.metadata.version('playwright') == '1.64.1'` 时直接跳过 pip。
+- **问题 2：`--with-deps` 每次卡 36 秒后失败**。日志实测：
+  ```
+  08:30:38  开始
+  08:31:14  Switching to root user to install dependencies...
+  08:31:14  sudo: A terminal is required to authenticate
+  08:31:14  Failed to install browsers
+  08:31:15  步骤结束（回退命令 1 秒完成）
+  ```
+  runner 无免密 sudo，`--with-deps` 必然失败。而 Playwright 浏览器本就缓存在 `~/.cache/ms-playwright`，`playwright install chromium` 幂等秒过。已去掉 `--with-deps` 与 `||` 回退。
+- **兜底**：若 `$HOME` 不可写，回退到 `$(dirname $GITHUB_WORKSPACE)/.ci-cache`（同样不在 `git clean` 范围）。
+- **修复**：版本号 `package.json` 1.16.2 → 1.16.3
+- **测试**：全量回归（`test.py` 344 条），PASS；CI 断言（`playwright install` 仍存在）保持通过
+- **影响面**：`.github/workflows/deploy-test.yml`、`.github/workflows/deploy-prod.yml`、`package.json`、`CHANGELOG.md`；`server.js` 与前端零改动
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署
+- **关联 issue**：#45（CI 门禁）
+
 ## [1.16.2] - 2026-12-18
 
 ### CI 门禁补全 + 跨平台测试脚本 + 文档收尾（issue #44 / #45）
