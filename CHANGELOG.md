@@ -1,5 +1,22 @@
 # 更新日志
 
+## [1.16.2] - 2026-12-18
+
+### CI 门禁补全 + 跨平台测试脚本 + 文档收尾（issue #44 / #45）
+
+- **变更摘要**：把此前只在本地跑的浏览器与打印用例纳入 CI 门禁，移除 CI 中未使用的真实密码注入，为两个部署 workflow 补并发控制与最小权限，并收尾 backlog 与文档引用。
+- **CI 门禁（issue #45，P2）**：`deploy-test.yml` / `deploy-prod.yml` 在 `Run tests` 之后新增三步——安装 `playwright==1.64.1` 与 Chromium、跑 `test/test_admin_editor.py`（23 条）、跑 `test/cdp-print.mjs`（64 条）。此前 CI 只跑 `test.py`，而 `CHANGELOG` 却声称「全量回归 PASS」，属虚假陈述。
+- **跨平台（issue #45）**：`test/cdp-print.mjs` 原本硬编码 Windows 路径（`PROGRAMFILES` / `LOCALAPPDATA` / `taskkill`），在 Linux runner 上必然失败。改为按 `process.platform` 分支：Linux/macOS 用 `SIGKILL` 杀进程、追加 `/usr/bin/google-chrome` 等常见路径与 `which` 查找、补 `--no-sandbox --disable-dev-shm-usage`。
+- **凭据（issue #45，P2）**：移除两个 workflow 中的 `ADMIN_PASSWORD: ${{ secrets.* }}` 注入。`test.py` 在临时目录启动服务器时无条件设置 `ADMIN_PASSWORD=testpass123`，注入值从未被使用，反而把真实密码暴露给仓库测试代码。
+- **并发与权限（issue #45，P2）**：两个 workflow 补 `concurrency`（同分支串行，`cancel-in-progress: false`）、`timeout-minutes: 30`、`permissions: contents: read`。此前连续 push 会并发操作同一部署目录、PM2 进程与备份。
+- **文档（issue #44，P3）**：`docs/backlog.md` 勾选 7 项已完成待办（均经实测核实）；`docs/ci-cd-guide.md` 开头加差异说明（本文是通用教程，文件名与本仓库不同）；`CHANGELOG` [1.10.0] C7 更正「删除 /it /test 死键」的错误陈述（该提交未改 server.js，重定向至今仍在）；`runbook` §4 新增测试脚本分类表。
+- **新增测试**：`test/test.py` 新增 `test_c12b_ci_gate_completeness`（11 条断言）：两个 workflow 都跑浏览器与打印用例、都装 Playwright 依赖、都有 concurrency / timeout / permissions、`cdp-print.mjs` 跨平台。同时把「用 secrets.ADMIN_PASSWORD」断言改为「不注入真实密码」。
+- **修复**：版本号 `package.json` 1.16.1 → 1.16.2；`test/test.py.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 344 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
+- **影响面**：`.github/workflows/deploy-test.yml`、`.github/workflows/deploy-prod.yml`、`test/cdp-print.mjs`、`test/test.py`、`docs/backlog.md`、`docs/ci-cd-guide.md`、`docs/deploy-runbook.md`、`package.json`、`CHANGELOG.md`；`server.js` 与前端零改动；零依赖不变
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署
+- **关联 issue**：#44（文档漂移）、#45（CI 门禁缺口）
+
 ## [1.16.1] - 2026-12-18
 
 ### admin 可访问性修复 + 文档漂移修正 + 测试假绿修复（issue #43 / #44 / #45）
@@ -116,7 +133,7 @@
 - **C4** 明文 `git rm --cached`：`public/app.js` `public/style.css` `test/test.py` 停止跟踪，`.gitignore` 补 `public/style.css` 与 `test/test.py`；仓库只跟踪 `.gz`，CI gunzip 仍可还原
 - **C5** `GROUP_ICON` 改 `Object.assign(Object.create(null), {...})`，查表不命中原型链
 - **C6** `style.css` print 与 preview-mode 块中 `.skill-row` 的 `grid-template-columns` 重复声明合并（每块只声明一次）
-- **C7** chips 数据驱动：`data/resume.json` 的 `versions.{ai,fullstack,erp,pm}` 各补 `chips` 数组；`hero()` 改为 `D.ver.chips || ui.chips.ai`（缺省回退 ai）；删除死代码 `VER_SHORT`/`VER_SHORT_EN`、`deskshare` SVG 与 projMetrics 死键、server.js `/it` `/test` 重定向死键
+- **C7** chips 数据驱动：`data/resume.json` 的 `versions.{ai,fullstack,erp,pm}` 各补 `chips` 数组；`hero()` 改为 `D.ver.chips || ui.chips.ai`（缺省回退 ai）；删除死代码 `VER_SHORT`/`VER_SHORT_EN`、`deskshare` SVG 与 projMetrics 死键。（**更正 2026-12-18**：本条原写「删除 server.js `/it` `/test` 重定向死键」，但该提交未改动 server.js，重定向至今仍在 `server.js:930`。保留 `/it` `/test` 302 是有意为之——兼容历史链接。）
 - **C8** `/api/data` 取消脱敏（手机/微信/邮箱明文，与页面一致）+ 统一返回 `{ok:true,data:{base,versions,en}}`；读取失败返回 `{ok:false,error}`
 - **C9** `/api/check` 统一返回 `{ok:true,data:{authed}}`；admin.js 消费端适配 `res.data.authed`
 - **C10** `/api/save` 校验收紧：`versions` 键 ⊆ VERSIONS、`featuredProject` 须引用真实项目 id、`skills` 分组名唯一；未匹配 `/api/*` 统一返回 JSON 405（不再 text 404）
