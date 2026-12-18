@@ -1,5 +1,21 @@
 # 更新日志
 
+## [1.16.0] - 2026-12-18
+
+### 部署保留线上数据 + 错误响应脱敏 + 上传上限修正（issue #41 / #42）
+
+- **变更摘要（issue #41，P1）**：`scripts/ci-deploy.sh` 的 `rsync -a --delete` 新增三项排除——`data/resume.json`、`data/interview.json`、`public/uploads`。此前未排除，`rsync -a` 按 size+mtime 比较，CI checkout 的文件 mtime 更新，会用仓库快照**静默覆盖**服务器上 admin「保存全部」写入的简历数据与面试题库，`--delete` 还会删除已上传头像（主站有 `/img/portrait-cartoon.jpg` 兜底，丢失无报错）。数据归属改为「服务器为准，仓库版本只作初始种子」，已写入 `docs/deploy-runbook.md`。
+- **变更摘要（issue #42）**：四个接口不再把 `e.message` 原样回传客户端（`/api/data`、`/api/save`、`/api/upload`、`/api/interview/save`）。文件系统异常会带出服务器绝对路径（实测 `ENOENT` 返回 `D:\project\Resume\data\...`），与 spec C14「响应不含服务器绝对路径」矛盾。错误细节改为只进服务端日志，响应体用固定文案。
+- **语义修正**：`/api/save`、`/api/upload`、`/api/interview/save` 的写盘失败从 400「数据格式错误」改为 500「保存失败，请稍后重试」——磁盘满/权限拒绝是服务端故障，不是客户端数据格式问题。
+- **上传上限修正（issue #42）**：`readBody(req, maxSize)` 参数化；`/api/upload` 使用新增的 `MAX_UPLOAD_BODY_SIZE = 3MB`。原全局 1MB 请求体上限 + base64 膨胀 4/3，使实际可上传原图仅约 768KB，而界面提示与 `buf.length` 校验均写 2MB，768KB~2MB 的图片必然 413。现 3MB 请求体可容纳 2.25MB 原图，界面声明的「限 2MB」真正可达。
+- **新增**：`test/test.py` 新增 3 组用例——`test_c9b_deploy_preserve_runtime_data`（6 条：三项 rsync 排除 + 同一命令块 + .gitignore）、`test_c14c_error_no_path_leak`（6 条：源码断言无 `e.message` 拼接 + 非法 JSON 返回固定文案 + 写盘失败 500）、`test_c14d_upload_limit_consistent`（4 条：3MB 上限定义与使用 + 容量换算 + 前端文案一致）
+- **修复**：版本号 `package.json` 1.15.1 → 1.16.0；`test/test.py.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 343 条 + Playwright 23 条 + 打印 64 条），PASS；SKIP 0
+- **实测**：2.00MB 原图（2.67MB 请求体）上传成功返回 `{"ok":true,"path":"/uploads/avatar.png"}`；5.33MB 请求体被拦截返回 413「请求体过大（限 3MB）」；非法 JSON 保存返回 400「数据格式错误」（不含路径）
+- **影响面**：`scripts/ci-deploy.sh`、`server.js`、`.gitignore`、`docs/deploy-runbook.md`、`test/test.py`、`package.json`、`CHANGELOG.md`；主站与 admin 前端零改动；零依赖不变
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署；本次不涉及数据文件
+- **关联 issue**：#41（部署覆盖数据）、#42（错误泄露 + 上传上限）
+
 ## [1.15.1] - 2026-12-18
 
 ### 安全热修：会话原型链键鉴权绕过（P0）+ 限流记录超限崩溃

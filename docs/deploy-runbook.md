@@ -14,6 +14,24 @@
 | 对外入口 | https://resume.zxz0608.com（Cloudflare Tunnel） |
 | 部署脚本 | `scripts/ci-deploy.sh test\|prod`（失败自动回滚最近备份） |
 
+### 数据归属：服务器为准（issue #41）
+
+以下路径是**服务器运行时数据**，`ci-deploy.sh` 的 `rsync --delete` 显式排除，部署不会覆盖也不会删除：
+
+| 路径 | 归属 | 说明 |
+|---|---|---|
+| `data/resume.json` | **服务器** | admin「保存全部」写入；仓库版本只是初始种子 |
+| `data/interview.json` | **服务器** | admin 面试题库保存 |
+| `data/stats.json` | **服务器** | PV 统计 |
+| `data/backups/` | **服务器** | 简历自动备份（保留最近 10 版） |
+| `public/uploads/` | **服务器** | admin 上传的头像 |
+
+**推论**：
+
+- 想改线上简历内容 → 用 `/admin` 编辑保存，**不要**改仓库 `data/resume.json` 后部署（不会生效）
+- 想改仓库种子数据（如全新环境初始化）→ 需手动 `scp` 或直接改服务器文件
+- 部署日志里不会出现这些路径的同步记录，属正常
+
 ## 2. 大文件产物（部署真源）
 
 防火墙对 >36KB 上传拦截，`public/app.js`、`public/style.css`、`test/test.py` 以 `.gz` 入库，CI 用 `gunzip -kf` 还原后再部署。

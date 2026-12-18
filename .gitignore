@@ -20,6 +20,9 @@ data/stats.json
 # 简历数据自动备份（保存 / 回滚时生成，不入库；部署时由 ci-deploy.sh 排除保留）
 data/backups/
 
+# 后台上传的头像（运行时生成，不入库；部署时由 ci-deploy.sh 排除保留，issue #41）
+public/uploads/
+
 # 系统文件
 .DS_Store
 Thumbs.db
