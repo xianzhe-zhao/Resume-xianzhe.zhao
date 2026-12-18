@@ -1,5 +1,20 @@
 # 更新日志
 
+## [1.16.4] - 2026-12-18
+
+### 测试环境补产物 hash 校验（issue #45 收尾）
+
+- **变更摘要**：测试环境部署后补上与生产同口径的产物 hash 比对，防止「部署了旧产物仍报绿」。
+- **问题**：`deploy-test.yml` 的 Verify 步骤只断言 `curl /ai` 返回 200，不校验部署产物是否为新版本；而 `deploy-prod.yml` 早有 `Compute artifact hashes` + `Verify deployed artifact hashes` 两道比对。测试环境若因 rsync 异常部署了旧文件，CI 仍会显示绿色。
+- **修复**：`deploy-test.yml` 补两步——部署前 `sha256sum public/app.js public/style.css` 存 `/tmp/artifact-hashes-pre.txt`，部署后比对 `/home/xianzhe/Project/resume-test/` 下的同名文件；不一致则 `exit 1`。
+- **新增断言**：`test_c12b_ci_gate_completeness` 补 5 条——两个 workflow 都有 hash 校验、都用 venv 装 Playwright、都有版本比对跳过逻辑、都不使用 `--with-deps`。
+- **孤儿测试脚本的处理决定**：4 个历史契约脚本（`test_animation_cleanup.py` / `test_animation_polish.py` / `test_interest_images.py` / `test_resume_content.py`）**保留不删**。它们被 `docs/specs/*.md` 的核销表引用为「条款 → 用例」的可追溯证据（如 `2026-11-23-resume-content-update.md` 的 C1–C8），删除会破坏契约链。已在 `runbook §4` 记录其状态与不再维护的原因。
+- **修复**：版本号 `package.json` 1.16.3 → 1.16.4；`test/test.py.gz` 重打包并校验逐字节一致
+- **测试**：全量回归（`test.py` 344 条），PASS
+- **影响面**：`.github/workflows/deploy-test.yml`、`test/test.py`、`package.json`、`CHANGELOG.md`；`server.js` 与前端零改动
+- **回滚**：`git revert <commit>` 推回 main 触发自动重部署
+- **关联 issue**：#45（CI 门禁缺口）
+
 ## [1.16.3] - 2026-12-18
 
 ### CI 安装步骤去重 + 去掉无效 sudo（issue #45 跟进）
